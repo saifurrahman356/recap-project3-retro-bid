@@ -31,6 +31,7 @@ export class UsersService {
 
   async setRole(username: string, role: Role): Promise<User> {
     const user = await this.findByUsername(username);
+    console.log(user);
     if (!user) {
       throw new NotFoundException(`User with username ${username} not found`);
     }
