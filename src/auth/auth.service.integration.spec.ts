@@ -1,19 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import * as argon2 from 'argon2';
 import { vi } from 'vitest';
 import { AuthModule } from './auth.module.js';
 
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { User } from '../users/entities/user.entity.js';
-import { UsersService } from '../users/users.service.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 describe('AuthService Integration', () => {
   let service: AuthService;
 
+  let module: TestingModule;
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
@@ -28,8 +27,9 @@ describe('AuthService Integration', () => {
     service = module.get<AuthService>(AuthService);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.clearAllMocks();
+    await module?.close();
   });
 
   it('should register a user', async () => {
@@ -41,5 +41,6 @@ describe('AuthService Integration', () => {
 
     expect(result).toBeInstanceOf(User);
     expect(result.username).toBe(dto.username);
+    expect(result.passwordHash).not.toBe(dto.password);
   });
 });
