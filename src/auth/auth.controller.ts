@@ -1,4 +1,13 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Get,
+  Req,
+} from '@nestjs/common';
+import type { AuthenticatedRequest } from './auth.types.js';
 import { ApiOperation } from '@nestjs/swagger';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -28,5 +37,11 @@ export class AuthController {
     const accessToken = await this.authService.login(dto);
     const response = toDto(TokenResponseDto, accessToken);
     return response;
+  }
+
+  @Get('me')
+  @ApiOperation({ summary: 'Returns the currently authenticated user' })
+  async me(@Req() request: AuthenticatedRequest): Promise<UserResponseDto> {
+    return toDto(UserResponseDto, request.user);
   }
 }
