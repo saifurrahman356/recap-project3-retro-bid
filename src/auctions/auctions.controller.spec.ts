@@ -1,0 +1,85 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { vi } from 'vitest';
+
+import { AuthUser } from '../auth/auth.types.js';
+import { AuctionResponseDto } from './dto/auction-response.dto.js';
+import { CreateAuctionDto } from './dto/create-auction.dto.js';
+import { AuctionsController } from './auctions.controller.js';
+import { AuctionsService } from './auctions.service.js';
+
+const auctionsService = {
+  create: vi.fn(),
+} satisfies Partial<AuctionsService>;
+
+describe('AuctionsController', () => {
+  let controller: AuctionsController;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuctionsController],
+      providers: [
+        {
+          provide: AuctionsService,
+          useValue: auctionsService,
+        },
+      ],
+    }).compile();
+
+    controller = module.get<AuctionsController>(AuctionsController);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('createAuction', () => {
+    it('should pass auction details and the authenticated username to the service', async () => {
+      const user: AuthUser = {
+        id: 'seller-id',
+        username: 'ada',
+        role: 'member',
+      };
+      const dto: CreateAuctionDto = {
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date('2030-01-01T00:00:00.000Z'),
+      };
+      const response = {
+        id: 'auction-id',
+        title: dto.title,
+        sellerUsername: user.username,
+      } as AuctionResponseDto;
+      auctionsService.create.mockResolvedValue(response);
+
+      const result = await controller.createAuction(user, dto);
+
+      expect(auctionsService.create).toHaveBeenCalledWith({
+        title: dto.title,
+        description: dto.description,
+        startingPriceInCents: dto.startingPriceInCents,
+        endsAt: dto.endsAt,
+        sellerUsername: user.username,
+      });
+      expect(result).toBe(response);
+    });
+
+    it('should propagate service errors', async () => {
+      const user: AuthUser = {
+        id: 'seller-id',
+        username: 'ada',
+        role: 'member',
+      };
+      const dto: CreateAuctionDto = {
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date('2030-01-01T00:00:00.000Z'),
+      };
+      const error = new Error('Auction creation failed');
+      auctionsService.create.mockRejectedValue(error);
+
+      await expect(controller.createAuction(user, dto)).rejects.toBe(error);
+    });
+  });
+});
