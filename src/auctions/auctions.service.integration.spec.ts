@@ -9,6 +9,7 @@ import { Auction } from './entities/auction.entity.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { CreateAuctionInput } from './auctions.types.js';
 import { UsersService } from '../users/users.service.js';
+import { AuthUser } from '../auth/auth.types.js';
 
 describe('AuctionsService integration', () => {
   let moduleRef: TestingModule;
@@ -128,5 +129,35 @@ describe('AuctionsService integration', () => {
       startingPriceInCents: payload.startingPriceInCents,
       seller: seller.username,
     });
+  });
+
+  it(`place a bid successfully`, async () => {
+    const seller = await usersService.create('ada', 'password-hash');
+    const bidder = await usersService.create('bob', 'password-hash');
+    const payload: CreateAuctionInput = {
+      title: 'Vintage camera',
+      description: 'A camera in good condition',
+      startingPriceInCents: 5000,
+      endsAt: new Date(Date.now() + 60_000),
+      seller: seller.username,
+    };
+    const createdAuction = await auctionsService.create(payload);
+
+    const authUser = {
+      id: bidder.id,
+      username: bidder.username,
+      role: 'member',
+    } satisfies AuthUser;
+    const amountInCents = 6000;
+
+    const bidPlaceResponse = await auctionsService.placeBid(
+      createdAuction.id,
+      authUser,
+      amountInCents,
+    );
+
+    expect(bidPlaceResponse).toBeDefined();
+    expect(bidPlaceResponse.amountInCents).toBe(amountInCents);
+    expect(bidPlaceResponse.bidder).toBe(bidder.username);
   });
 });
