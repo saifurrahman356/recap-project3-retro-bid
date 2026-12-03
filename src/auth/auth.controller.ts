@@ -1,10 +1,12 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiOperation } from '@nestjs/swagger';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UserResponseDto } from '../users/dto/user-response.dto.js';
 import { toDto } from '../common/utils/transform.util.js';
 import { Public } from '../decorators/public.decorator.js';
+import { LoginDto } from './dto/login.dto.js';
+import { TokenResponseDto } from './dto/token-response.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -16,5 +18,15 @@ export class AuthController {
   async create(@Body() registerDto: RegisterDto): Promise<UserResponseDto> {
     const user = await this.authService.register(registerDto);
     return toDto(UserResponseDto, user);
+  }
+
+  @Post('login')
+  @Public()
+  @ApiOperation({ summary: 'Logs in a user and returns an access token' })
+  @HttpCode(HttpStatus.OK)
+  async login(@Body() dto: LoginDto): Promise<TokenResponseDto> {
+    const accessToken = await this.authService.login(dto);
+    const response = toDto(TokenResponseDto, accessToken);
+    return response;
   }
 }
