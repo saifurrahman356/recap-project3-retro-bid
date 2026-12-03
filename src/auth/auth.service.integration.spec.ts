@@ -4,6 +4,8 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { AuthModule } from './auth.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { AuctionsModule } from '../auctions/auctions.module.js';
 
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -29,6 +31,8 @@ describe('AuthService Integration', () => {
           synchronize: true,
         }),
         AuthModule,
+        UsersModule,
+        AuctionsModule,
       ],
     }).compile();
 
@@ -97,8 +101,6 @@ describe('AuthService Integration', () => {
         username: registerDto.username,
         password: 'incorrect-password',
       }),
-    ).rejects.toThrow(
-      new UnauthorizedException('Invalid email or password'),
-    );
+    ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
   });
 });

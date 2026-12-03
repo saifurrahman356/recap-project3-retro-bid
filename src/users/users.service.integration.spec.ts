@@ -4,6 +4,7 @@ import { ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users.module.js';
+import { AuctionsModule } from '../auctions/auctions.module.js';
 
 describe('UsersService Integration', () => {
   let moduleRef: TestingModule;
@@ -19,6 +20,7 @@ describe('UsersService Integration', () => {
           synchronize: true,
         }),
         UsersModule,
+        AuctionsModule,
       ],
     }).compile();
 
