@@ -50,7 +50,7 @@ describe('AuctionsService', () => {
       description: 'A camera in good condition',
       startingPriceInCents: 5000,
       endsAt: new Date('2030-01-01T00:00:00.000Z'),
-      sellerUsername: 'ada',
+      seller: 'ada',
     };
     const seller = { id: 'seller-id', username: 'ada' } as User;
     const auction = { ...payload, user: seller };
@@ -77,7 +77,7 @@ describe('AuctionsService', () => {
       title: payload.title,
       description: payload.description,
       startingPriceInCents: payload.startingPriceInCents,
-      sellerUsername: seller.username,
+      seller: seller.username,
     });
     expect(result).not.toHaveProperty('user');
   });
@@ -88,7 +88,7 @@ describe('AuctionsService', () => {
       description: 'A camera in good condition',
       startingPriceInCents: 5000,
       endsAt: new Date('2030-01-01T00:00:00.000Z'),
-      sellerUsername: 'unknown',
+      seller: 'unknown',
     };
     const error = new Error('Seller not found');
     usersService.findOneOrThrow.mockRejectedValue(error);

@@ -4,5 +4,5 @@ export type CreateAuctionInput = Pick<
   Auction,
   'title' | 'description' | 'startingPriceInCents' | 'endsAt'
 > & {
-  sellerUsername: string;
+  seller: string;
 };

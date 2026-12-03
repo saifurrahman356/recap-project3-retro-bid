@@ -48,7 +48,7 @@ describe('AuctionsService integration', () => {
       description: 'A camera in good condition',
       startingPriceInCents: 5000,
       endsAt: new Date(Date.now() + 60_000),
-      sellerUsername: seller.username,
+      seller: seller.username,
     };
 
     const result = await auctionsService.create(payload);
@@ -62,7 +62,7 @@ describe('AuctionsService integration', () => {
       title: payload.title,
       description: payload.description,
       startingPriceInCents: payload.startingPriceInCents,
-      sellerUsername: seller.username,
+      seller: seller.username,
     });
     expect(persistedAuction).not.toBeNull();
     expect(persistedAuction?.user.username).toBe(seller.username);
@@ -74,7 +74,7 @@ describe('AuctionsService integration', () => {
       description: 'A camera in good condition',
       startingPriceInCents: 5000,
       endsAt: new Date(Date.now() + 60_000),
-      sellerUsername: 'unknown',
+      seller: 'unknown',
     };
 
     await expect(auctionsService.create(payload)).rejects.toThrow(

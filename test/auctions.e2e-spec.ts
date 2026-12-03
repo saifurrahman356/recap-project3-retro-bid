@@ -40,7 +40,7 @@ describe('AuctionsController (e2e)', () => {
       title: 'Vintage camera',
       description: 'A camera in good condition',
       startingPriceInCents: 5000,
-      sellerUsername: 'Adam',
+      seller: 'Adam',
     });
     expect(response.body.id).toEqual(expect.any(String));
   });

@@ -16,9 +16,7 @@ export class AuctionsService {
   ) {}
 
   async create(payload: CreateAuctionInput): Promise<AuctionResponseDto> {
-    const seller = await this.userService.findOneOrThrow(
-      payload.sellerUsername,
-    );
+    const seller = await this.userService.findOneOrThrow(payload.seller);
 
     const auction = this.auctionRepository.create({
       ...payload,

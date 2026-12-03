@@ -48,7 +48,7 @@ describe('AuctionsController', () => {
       const response = {
         id: 'auction-id',
         title: dto.title,
-        sellerUsername: user.username,
+        seller: user.username,
       } as AuctionResponseDto;
       auctionsService.create.mockResolvedValue(response);
 
@@ -59,7 +59,7 @@ describe('AuctionsController', () => {
         description: dto.description,
         startingPriceInCents: dto.startingPriceInCents,
         endsAt: dto.endsAt,
-        sellerUsername: user.username,
+        seller: user.username,
       });
       expect(result).toBe(response);
     });

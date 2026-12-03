@@ -17,7 +17,7 @@ export class AuctionsController {
       description: dto.description,
       startingPriceInCents: dto.startingPriceInCents,
       endsAt: dto.endsAt,
-      sellerUsername: user.username,
+      seller: user.username,
     });
   }
 }
