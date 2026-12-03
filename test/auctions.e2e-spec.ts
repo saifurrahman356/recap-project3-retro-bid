@@ -8,6 +8,7 @@ import { signUp } from './sign-up.js';
 describe('AuctionsController (e2e)', () => {
   let app: INestApplication<App>;
   let token: string;
+  let bidderToken: string;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -18,6 +19,7 @@ describe('AuctionsController (e2e)', () => {
     await app.init();
 
     token = await signUp(app);
+    bidderToken = await signUp(app, 'bidder');
   });
 
   afterEach(async () => {
@@ -96,5 +98,33 @@ describe('AuctionsController (e2e)', () => {
       .get('/auctions/invalid-id')
       .set('Authorization', `Bearer ${token}`)
       .expect(400);
+  });
+
+  it(`pleace a bid on an auction`, async () => {
+    const auctionResponse = await request(app.getHttpServer())
+      .post('/auctions')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000).toISOString(),
+      })
+      .expect(201);
+
+    const auctionId = auctionResponse.body.id;
+
+    const bidResponse = await request(app.getHttpServer())
+      .post(`/auctions/${auctionId}/bids`)
+      .set('Authorization', `Bearer ${bidderToken}`)
+      .send({
+        amountInCents: 6000,
+      })
+      .expect(201);
+
+    expect(bidResponse.body).toMatchObject({
+      amountInCents: 6000,
+      bidder: 'bidder',
+    });
   });
 });
