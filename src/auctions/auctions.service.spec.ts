@@ -9,6 +9,8 @@ import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { CreateAuctionInput } from './auctions.types.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { BidsService } from '../bids/bids.service.js';
+import { AuthUser } from '../auth/auth.types.js';
 
 const auctionRepository = {
   create: vi.fn(),
@@ -20,6 +22,10 @@ const auctionRepository = {
 const usersService = {
   findOneOrThrow: vi.fn(),
 } satisfies Partial<UsersService>;
+
+const bidsService = {
+  placeBid: vi.fn(),
+} satisfies Partial<BidsService>;
 
 describe('AuctionsService', () => {
   let service: AuctionsService;
@@ -35,6 +41,10 @@ describe('AuctionsService', () => {
         {
           provide: UsersService,
           useValue: usersService,
+        },
+        {
+          provide: BidsService,
+          useValue: bidsService,
         },
       ],
     }).compile();
@@ -146,5 +156,40 @@ describe('AuctionsService', () => {
     await expect(service.findById('non-existent-id')).rejects.toThrow(
       'Auction with the given ID non-existent-id not found',
     );
+  });
+
+  it('placeBid should call bidsService.placeBid with the resolved auction and bidder', async () => {
+    const auction = {
+      id: 'auction-id',
+      title: 'Auction',
+      seller: { username: 'ada' },
+    };
+    const bidder = {
+      id: 'user-id',
+      username: 'ada',
+    };
+    auctionRepository.findOne.mockResolvedValue(auction);
+    usersService.findOneOrThrow.mockResolvedValue(bidder);
+
+    const auctionId = 'auction-id';
+    const user = {
+      id: 'user-id',
+      username: 'ada',
+      role: 'member',
+    } satisfies AuthUser;
+    const amountInCents = 1000;
+
+    await service.placeBid(auctionId, user, amountInCents);
+
+    expect(auctionRepository.findOne).toHaveBeenCalledWith({
+      where: { id: auctionId },
+      relations: { seller: true },
+    });
+    expect(usersService.findOneOrThrow).toHaveBeenCalledWith(user.username);
+    expect(bidsService.placeBid).toHaveBeenCalledWith({
+      amountInCents,
+      auction,
+      bidder,
+    });
   });
 });

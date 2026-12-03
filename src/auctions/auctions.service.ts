@@ -1,17 +1,26 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { BidsService } from '../bids/bids.service.js';
 import { Auction } from './entities/auction.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { toDto } from '../common/utils/transform.util.js';
 import { CreateAuctionInput } from './auctions.types.js';
+import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
+import { AuthUser } from '../auth/auth.types.js';
 
 @Injectable()
 export class AuctionsService {
   constructor(
     @InjectRepository(Auction)
     private readonly auctionRepository: Repository<Auction>,
+    private readonly bidService: BidsService,
     private readonly userService: UsersService,
   ) {}
 
@@ -38,6 +47,16 @@ export class AuctionsService {
 
     const savedAuction = await this.auctionRepository.save(auction);
     return toDto(AuctionResponseDto, savedAuction);
+  }
+
+  async placeBid(
+    auctionId: string,
+    user: AuthUser,
+    amountInCents: number,
+  ): Promise<BidResponseDto> {
+    const auction = await this.findOneOrThrow(auctionId);
+    const bidder = await this.userService.findOneOrThrow(user.username);
+    return this.bidService.placeBid({ amountInCents, auction, bidder });
   }
 
   async findOneOrThrow(id: string): Promise<Auction> {
