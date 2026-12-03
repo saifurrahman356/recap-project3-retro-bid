@@ -1,0 +1,86 @@
+import { NotFoundException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
+import type { Repository } from 'typeorm';
+
+import { AuctionsModule } from './auctions.module.js';
+import { AuctionsService } from './auctions.service.js';
+import { Auction } from './entities/auction.entity.js';
+import { AuctionResponseDto } from './dto/auction-response.dto.js';
+import { CreateAuctionInput } from './auctions.types.js';
+import { UsersService } from '../users/users.service.js';
+
+describe('AuctionsService integration', () => {
+  let moduleRef: TestingModule;
+  let auctionsService: AuctionsService;
+  let usersService: UsersService;
+  let auctionRepository: Repository<Auction>;
+
+  beforeEach(async () => {
+    moduleRef = await Test.createTestingModule({
+      imports: [
+        TypeOrmModule.forRoot({
+          type: 'better-sqlite3',
+          database: ':memory:',
+          autoLoadEntities: true,
+          synchronize: true,
+        }),
+        AuctionsModule,
+      ],
+    }).compile();
+
+    auctionsService = moduleRef.get<AuctionsService>(AuctionsService);
+    usersService = moduleRef.get<UsersService>(UsersService);
+    auctionRepository = moduleRef.get<Repository<Auction>>(
+      getRepositoryToken(Auction),
+      { strict: false },
+    );
+  });
+
+  afterEach(async () => {
+    await moduleRef?.close();
+  });
+
+  it('should persist the auction and associate it with the seller', async () => {
+    const seller = await usersService.create('ada', 'password-hash');
+    const payload: CreateAuctionInput = {
+      title: 'Vintage camera',
+      description: 'A camera in good condition',
+      startingPriceInCents: 5000,
+      endsAt: new Date(Date.now() + 60_000),
+      sellerUsername: seller.username,
+    };
+
+    const result = await auctionsService.create(payload);
+    const persistedAuction = await auctionRepository.findOne({
+      where: { id: result.id },
+      relations: { user: true },
+    });
+
+    expect(result).toBeInstanceOf(AuctionResponseDto);
+    expect(result).toMatchObject({
+      title: payload.title,
+      description: payload.description,
+      startingPriceInCents: payload.startingPriceInCents,
+      sellerUsername: seller.username,
+    });
+    expect(persistedAuction).not.toBeNull();
+    expect(persistedAuction?.user.username).toBe(seller.username);
+  });
+
+  it('should not persist an auction when the seller does not exist', async () => {
+    const payload: CreateAuctionInput = {
+      title: 'Vintage camera',
+      description: 'A camera in good condition',
+      startingPriceInCents: 5000,
+      endsAt: new Date(Date.now() + 60_000),
+      sellerUsername: 'unknown',
+    };
+
+    await expect(auctionsService.create(payload)).rejects.toThrow(
+      new NotFoundException('User with username unknown not found'),
+    );
+
+    expect(await auctionRepository.count()).toBe(0);
+  });
+});

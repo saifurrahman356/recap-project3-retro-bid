@@ -1,0 +1,31 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { AuctionResponseDto } from './dto/auction-response.dto.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Auction } from './entities/auction.entity.js';
+import { UsersService } from '../users/users.service.js';
+import { toDto } from '../common/utils/transform.util.js';
+import { CreateAuctionInput } from './auctions.types.js';
+
+@Injectable()
+export class AuctionsService {
+  constructor(
+    @InjectRepository(Auction)
+    private readonly auctionRepository: Repository<Auction>,
+    private readonly userService: UsersService,
+  ) {}
+
+  async create(payload: CreateAuctionInput): Promise<AuctionResponseDto> {
+    const seller = await this.userService.findOneOrThrow(
+      payload.sellerUsername,
+    );
+
+    const auction = this.auctionRepository.create({
+      ...payload,
+      user: seller,
+    });
+
+    const savedAuction = await this.auctionRepository.save(auction);
+    return toDto(AuctionResponseDto, savedAuction);
+  }
+}
