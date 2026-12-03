@@ -34,7 +34,8 @@ export class AuctionsService {
 
   async findById(id: string): Promise<AuctionResponseDto> {
     const auction = await this.findOneOrThrow(id);
-    return toDto(AuctionResponseDto, auction);
+    const highestBid = await this.bidService.findHighestBidAmount(auction.id);
+    return toDto(AuctionResponseDto, { ...auction, highestBid });
   }
 
   async create(payload: CreateAuctionInput): Promise<AuctionResponseDto> {

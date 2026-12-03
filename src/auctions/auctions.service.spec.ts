@@ -12,6 +12,7 @@ import { UsersService } from '../users/users.service.js';
 import { BidsService } from '../bids/bids.service.js';
 import { AuthUser } from '../auth/auth.types.js';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { start } from 'repl';
 
 const auctionRepository = {
   create: vi.fn(),
@@ -149,6 +150,45 @@ describe('AuctionsService', () => {
       id: 'auction-id',
       title: 'Auction',
       seller: 'ada',
+      currentPriceInCents: undefined,
+      bidCount: 0,
+    });
+  });
+
+  it(`findById should return bidCount and currentPriceInCents`, async () => {
+    const auction = {
+      id: 'auction-id',
+      title: 'Auction',
+      seller: { username: 'ada' },
+      bids: [{ amountInCents: 1000 }, { amountInCents: 2000 }],
+    };
+    auctionRepository.findOne.mockResolvedValue(auction);
+    bidsService.findHighestBidAmount.mockResolvedValue(2000);
+
+    const result = await service.findById('auction-id');
+
+    expect(result).toMatchObject({
+      bidCount: 2,
+      currentPriceInCents: 2000,
+    });
+  });
+
+  it(`findById should return startingPriceInCents as currentPriceInCents if there are no bids`, async () => {
+    const auction = {
+      id: 'auction-id',
+      title: 'Auction',
+      startingPriceInCents: 500,
+      seller: { username: 'ada' },
+      bids: [],
+    };
+    auctionRepository.findOne.mockResolvedValue(auction);
+    bidsService.findHighestBidAmount.mockResolvedValue(undefined);
+
+    const result = await service.findById('auction-id');
+
+    expect(result).toMatchObject({
+      bidCount: 0,
+      currentPriceInCents: 500,
     });
   });
 
@@ -215,9 +255,7 @@ describe('AuctionsService', () => {
       };
       auctionRepository.findOne.mockResolvedValue(auction);
 
-      await expect(
-        service.placeBid('auction-id', user, 6000),
-      ).rejects.toThrow(
+      await expect(service.placeBid('auction-id', user, 6000)).rejects.toThrow(
         new ForbiddenException('The seller cannot bid on their own auction.'),
       );
 
@@ -234,9 +272,7 @@ describe('AuctionsService', () => {
       };
       auctionRepository.findOne.mockResolvedValue(auction);
 
-      await expect(
-        service.placeBid('auction-id', user, 6000),
-      ).rejects.toThrow(
+      await expect(service.placeBid('auction-id', user, 6000)).rejects.toThrow(
         new ConflictException('The auction has already ended.'),
       );
 
@@ -253,9 +289,7 @@ describe('AuctionsService', () => {
       };
       auctionRepository.findOne.mockResolvedValue(auction);
 
-      await expect(
-        service.placeBid('auction-id', user, 4999),
-      ).rejects.toThrow(
+      await expect(service.placeBid('auction-id', user, 4999)).rejects.toThrow(
         new ConflictException('Bid amount must be at least 5000.'),
       );
 

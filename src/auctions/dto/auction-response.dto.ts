@@ -16,4 +16,17 @@ export class AuctionResponseDto {
   @Expose()
   @Transform(({ obj }) => obj.seller?.username)
   seller: string;
+
+  @Expose()
+  @Transform(({ obj }) => {
+    if (obj.highestBid === undefined || obj.highestBid === null) {
+      return obj.startingPriceInCents;
+    }
+    return obj.highestBid;
+  })
+  currentPriceInCents: number;
+
+  @Expose()
+  @Transform(({ obj }) => obj.bids?.length ?? 0)
+  bidCount: number;
 }
