@@ -23,6 +23,11 @@ export class AuctionsService {
     return auctions.map((auction) => toDto(AuctionResponseDto, auction));
   }
 
+  async findById(id: string) {
+    const auction = await this.findOneOrThrow(id);
+    return toDto(AuctionResponseDto, auction);
+  }
+
   async create(payload: CreateAuctionInput): Promise<AuctionResponseDto> {
     const seller = await this.userService.findOneOrThrow(payload.seller);
 
@@ -33,5 +38,17 @@ export class AuctionsService {
 
     const savedAuction = await this.auctionRepository.save(auction);
     return toDto(AuctionResponseDto, savedAuction);
+  }
+
+  async findOneOrThrow(id: string) {
+    const auction = await this.auctionRepository.findOne({
+      where: { id },
+      relations: { user: true },
+    });
+
+    if (!auction) {
+      throw new NotFoundException(`Auction with the given ID ${id} not found`);
+    }
+    return auction;
   }
 }

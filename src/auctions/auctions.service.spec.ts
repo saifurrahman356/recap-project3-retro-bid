@@ -14,6 +14,7 @@ const auctionRepository = {
   create: vi.fn(),
   save: vi.fn(),
   find: vi.fn(),
+  findOne: vi.fn(),
 } satisfies Partial<Repository<Auction>>;
 
 const usersService = {
@@ -115,5 +116,35 @@ describe('AuctionsService', () => {
     });
     expect(result).toHaveLength(2);
     expect(result[0]).toBeInstanceOf(AuctionResponseDto);
+  });
+
+  it('findById should return an auction by ID', async () => {
+    const auction = {
+      id: 'auction-id',
+      title: 'Auction',
+      user: { username: 'ada' },
+    };
+    auctionRepository.findOne.mockResolvedValue(auction);
+
+    const result = await service.findById('auction-id');
+
+    expect(auctionRepository.findOne).toHaveBeenCalledWith({
+      where: { id: 'auction-id' },
+      relations: { user: true },
+    });
+    expect(result).toBeInstanceOf(AuctionResponseDto);
+    expect(result).toMatchObject({
+      id: 'auction-id',
+      title: 'Auction',
+      seller: 'ada',
+    });
+  });
+
+  it('findById should throw an error if auction is not found', async () => {
+    auctionRepository.findOne.mockResolvedValue(null);
+
+    await expect(service.findById('non-existent-id')).rejects.toThrow(
+      'Auction with the given ID non-existent-id not found',
+    );
   });
 });

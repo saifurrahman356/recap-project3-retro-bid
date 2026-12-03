@@ -6,7 +6,11 @@ import {
   Body,
   Get,
 } from '@nestjs/common';
-import { ApiOperation, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import {
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../decorators/current-user.decorator.js';
 import { type AuthUser } from '../auth/auth.types.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
@@ -22,6 +26,14 @@ export class AuctionsController {
   @ApiOperation({ summary: 'Returns all auctions' })
   getAllAuctions() {
     return this.auctionsService.findAll();
+  }
+
+  @Get('/:id')
+  @Public()
+  @ApiOperation({ summary: 'Returns an auction by ID' })
+  @ApiNotFoundResponse({ description: 'Auction not found' })
+  getAuctionById(@Param('id', ParseUUIDPipe) id: string) {
+    return this.auctionsService.findById(id);
   }
 
   @Post()

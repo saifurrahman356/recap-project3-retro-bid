@@ -10,6 +10,7 @@ import { AuctionsService } from './auctions.service.js';
 const auctionsService = {
   create: vi.fn(),
   findAll: vi.fn(),
+  findById: vi.fn(),
 } satisfies Partial<AuctionsService>;
 
 describe('AuctionsController', () => {
@@ -82,7 +83,9 @@ describe('AuctionsController', () => {
 
       await expect(controller.createAuction(user, dto)).rejects.toBe(error);
     });
+  });
 
+  describe('getAllAuctions', () => {
     it('should call findAll on the service and return the result', async () => {
       const response = [
         { id: 'auction-1', title: 'Auction 1', seller: 'ada' },
@@ -93,6 +96,22 @@ describe('AuctionsController', () => {
       const result = await controller.getAllAuctions();
 
       expect(auctionsService.findAll).toHaveBeenCalled();
+      expect(result).toBe(response);
+    });
+  });
+
+  describe('getAuctionById', () => {
+    it('should call findById on the service and return the result', async () => {
+      const response = {
+        id: 'auction-id',
+        title: 'Auction',
+        seller: 'ada',
+      } as AuctionResponseDto;
+      auctionsService.findById.mockResolvedValue(response);
+
+      const result = await controller.getAuctionById('auction-id');
+
+      expect(auctionsService.findById).toHaveBeenCalledWith('auction-id');
       expect(result).toBe(response);
     });
   });
