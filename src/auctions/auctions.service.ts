@@ -15,6 +15,14 @@ export class AuctionsService {
     private readonly userService: UsersService,
   ) {}
 
+  async findAll(): Promise<AuctionResponseDto[]> {
+    const auctions = await this.auctionRepository.find({
+      relations: { user: true },
+      order: { endsAt: 'ASC' },
+    });
+    return auctions.map((auction) => toDto(AuctionResponseDto, auction));
+  }
+
   async create(payload: CreateAuctionInput): Promise<AuctionResponseDto> {
     const seller = await this.userService.findOneOrThrow(payload.seller);
 

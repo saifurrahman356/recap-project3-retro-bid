@@ -83,4 +83,27 @@ describe('AuctionsService integration', () => {
 
     expect(await auctionRepository.count()).toBe(0);
   });
+
+  it('findAll should return all auctions', async () => {
+    const seller = await usersService.create('ada', 'password-hash');
+    const payload: CreateAuctionInput = {
+      title: 'Vintage camera',
+      description: 'A camera in good condition',
+      startingPriceInCents: 5000,
+      endsAt: new Date(Date.now() + 60_000),
+      seller: seller.username,
+    };
+    await auctionsService.create(payload);
+
+    const result = await auctionsService.findAll();
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toBeInstanceOf(AuctionResponseDto);
+    expect(result[0]).toMatchObject({
+      title: payload.title,
+      description: payload.description,
+      startingPriceInCents: payload.startingPriceInCents,
+      seller: seller.username,
+    });
+  });
 });

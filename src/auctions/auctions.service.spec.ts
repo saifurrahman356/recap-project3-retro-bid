@@ -13,6 +13,7 @@ import { UsersService } from '../users/users.service.js';
 const auctionRepository = {
   create: vi.fn(),
   save: vi.fn(),
+  find: vi.fn(),
 } satisfies Partial<Repository<Auction>>;
 
 const usersService = {
@@ -97,5 +98,22 @@ describe('AuctionsService', () => {
 
     expect(auctionRepository.create).not.toHaveBeenCalled();
     expect(auctionRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('findAll should return all auctions', async () => {
+    const auctions = [
+      { id: 'auction-1', title: 'Auction 1', user: { username: 'ada' } },
+      { id: 'auction-2', title: 'Auction 2', user: { username: 'ada' } },
+    ];
+    auctionRepository.find.mockResolvedValue(auctions);
+
+    const result = await service.findAll();
+
+    expect(auctionRepository.find).toHaveBeenCalledWith({
+      relations: { user: true },
+      order: { endsAt: 'ASC' },
+    });
+    expect(result).toHaveLength(2);
+    expect(result[0]).toBeInstanceOf(AuctionResponseDto);
   });
 });

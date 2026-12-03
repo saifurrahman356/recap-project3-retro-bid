@@ -1,13 +1,29 @@
-import { Controller, Param, ParseUUIDPipe, Post, Body } from '@nestjs/common';
+import {
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Body,
+  Get,
+} from '@nestjs/common';
 import { ApiOperation, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { CurrentUser } from '../decorators/current-user.decorator.js';
 import { type AuthUser } from '../auth/auth.types.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionsService } from './auctions.service.js';
+import { Public } from '../decorators/public.decorator.js';
 
 @Controller('auctions')
 export class AuctionsController {
   constructor(private readonly auctionsService: AuctionsService) {}
+
+  @Get()
+  @Public()
+  @ApiOperation({ summary: 'Returns all auctions' })
+  getAllAuctions() {
+    return this.auctionsService.findAll();
+  }
+
   @Post()
   @ApiOperation({ summary: 'Creates a new auction' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
