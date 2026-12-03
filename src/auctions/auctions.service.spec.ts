@@ -55,7 +55,7 @@ describe('AuctionsService', () => {
       seller: 'ada',
     };
     const seller = { id: 'seller-id', username: 'ada' } as User;
-    const auction = { ...payload, user: seller };
+    const auction = { ...payload, seller: seller };
     const savedAuction = {
       ...auction,
       id: 'auction-id',
@@ -70,7 +70,7 @@ describe('AuctionsService', () => {
     expect(usersService.findOneOrThrow).toHaveBeenCalledWith('ada');
     expect(auctionRepository.create).toHaveBeenCalledWith({
       ...payload,
-      user: seller,
+      seller: seller,
     });
     expect(auctionRepository.save).toHaveBeenCalledWith(auction);
     expect(result).toBeInstanceOf(AuctionResponseDto);
@@ -103,15 +103,15 @@ describe('AuctionsService', () => {
 
   it('findAll should return all auctions', async () => {
     const auctions = [
-      { id: 'auction-1', title: 'Auction 1', user: { username: 'ada' } },
-      { id: 'auction-2', title: 'Auction 2', user: { username: 'ada' } },
+      { id: 'auction-1', title: 'Auction 1', seller: { username: 'ada' } },
+      { id: 'auction-2', title: 'Auction 2', seller: { username: 'ada' } },
     ];
     auctionRepository.find.mockResolvedValue(auctions);
 
     const result = await service.findAll();
 
     expect(auctionRepository.find).toHaveBeenCalledWith({
-      relations: { user: true },
+      relations: { seller: true },
       order: { endsAt: 'ASC' },
     });
     expect(result).toHaveLength(2);
@@ -122,7 +122,7 @@ describe('AuctionsService', () => {
     const auction = {
       id: 'auction-id',
       title: 'Auction',
-      user: { username: 'ada' },
+      seller: { username: 'ada' },
     };
     auctionRepository.findOne.mockResolvedValue(auction);
 
@@ -130,7 +130,7 @@ describe('AuctionsService', () => {
 
     expect(auctionRepository.findOne).toHaveBeenCalledWith({
       where: { id: 'auction-id' },
-      relations: { user: true },
+      relations: { seller: true },
     });
     expect(result).toBeInstanceOf(AuctionResponseDto);
     expect(result).toMatchObject({

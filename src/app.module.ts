@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuctionsModule } from './auctions/auctions.module.js';
+import { BidsModule } from './bids/bids.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { AuctionsModule } from './auctions/auctions.module.js';
     AuthModule,
     UsersModule,
     AuctionsModule,
+    BidsModule,
   ],
   controllers: [AppController],
   providers: [

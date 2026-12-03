@@ -54,7 +54,7 @@ describe('AuctionsService integration', () => {
     const result = await auctionsService.create(payload);
     const persistedAuction = await auctionRepository.findOne({
       where: { id: result.id },
-      relations: { user: true },
+      relations: { seller: true },
     });
 
     expect(result).toBeInstanceOf(AuctionResponseDto);
@@ -65,7 +65,7 @@ describe('AuctionsService integration', () => {
       seller: seller.username,
     });
     expect(persistedAuction).not.toBeNull();
-    expect(persistedAuction?.user.username).toBe(seller.username);
+    expect(persistedAuction?.seller.username).toBe(seller.username);
   });
 
   it('should not persist an auction when the seller does not exist', async () => {

@@ -33,5 +33,5 @@ export class Auction {
   endsAt: Date;
 
   @ManyToOne(() => User, (user) => user.auctions, { onDelete: 'CASCADE' })
-  user: Relation<User>;
+  seller: Relation<User>;
 }

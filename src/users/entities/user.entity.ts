@@ -6,6 +6,7 @@ import {
   type Relation,
 } from 'typeorm';
 import { Auction } from '../../auctions/entities/auction.entity.js';
+import { Bid } from '../../bids/entities/bid.entity.js';
 
 export type Role = 'member' | 'moderator';
 
@@ -23,6 +24,9 @@ export class User {
   @Column({ type: 'text', default: 'member' })
   role: Role;
 
-  @OneToMany(() => Auction, (auction) => auction.user)
+  @OneToMany(() => Auction, (auction) => auction.seller)
   auctions: Relation<Auction[]>;
+
+  @OneToMany(() => Bid, (bid) => bid.bidder)
+  bids: Relation<Bid[]>;
 }

@@ -14,6 +14,6 @@ export class AuctionResponseDto {
   @Expose()
   createdAt: Date;
   @Expose()
-  @Transform(({ obj }) => obj.user?.username)
+  @Transform(({ obj }) => obj.seller?.username)
   seller: string;
 }

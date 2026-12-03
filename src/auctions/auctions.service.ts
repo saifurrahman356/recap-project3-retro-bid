@@ -17,7 +17,7 @@ export class AuctionsService {
 
   async findAll(): Promise<AuctionResponseDto[]> {
     const auctions = await this.auctionRepository.find({
-      relations: { user: true },
+      relations: { seller: true },
       order: { endsAt: 'ASC' },
     });
     return auctions.map((auction) => toDto(AuctionResponseDto, auction));
@@ -33,7 +33,7 @@ export class AuctionsService {
 
     const auction = this.auctionRepository.create({
       ...payload,
-      user: seller,
+      seller: seller,
     });
 
     const savedAuction = await this.auctionRepository.save(auction);
@@ -43,7 +43,7 @@ export class AuctionsService {
   async findOneOrThrow(id: string): Promise<Auction> {
     const auction = await this.auctionRepository.findOne({
       where: { id },
-      relations: { user: true },
+      relations: { seller: true },
     });
 
     if (!auction) {
