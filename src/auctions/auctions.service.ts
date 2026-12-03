@@ -23,7 +23,7 @@ export class AuctionsService {
     return auctions.map((auction) => toDto(AuctionResponseDto, auction));
   }
 
-  async findById(id: string) {
+  async findById(id: string): Promise<AuctionResponseDto> {
     const auction = await this.findOneOrThrow(id);
     return toDto(AuctionResponseDto, auction);
   }
@@ -40,7 +40,7 @@ export class AuctionsService {
     return toDto(AuctionResponseDto, savedAuction);
   }
 
-  async findOneOrThrow(id: string) {
+  async findOneOrThrow(id: string): Promise<Auction> {
     const auction = await this.auctionRepository.findOne({
       where: { id },
       relations: { user: true },
