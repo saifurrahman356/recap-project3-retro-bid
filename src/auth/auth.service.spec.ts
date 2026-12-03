@@ -1,23 +1,33 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as argon2 from 'argon2';
 import { vi } from 'vitest';
 
 import { AuthService } from './auth.service.js';
+import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 
 vi.mock('argon2', () => ({
   hash: vi.fn(),
+  verify: vi.fn(),
 }));
 
 const usersService = {
   create: vi.fn(),
+  findByUsername: vi.fn(),
 } satisfies Partial<UsersService>;
+
+const jwtService = {
+  signAsync: vi.fn(),
+} satisfies Partial<JwtService>;
 
 describe('AuthService', () => {
   let service: AuthService;
   const hash = vi.mocked(argon2.hash);
+  const verify = vi.mocked(argon2.verify);
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -26,6 +36,10 @@ describe('AuthService', () => {
         {
           provide: UsersService,
           useValue: usersService,
+        },
+        {
+          provide: JwtService,
+          useValue: jwtService,
         },
       ],
     }).compile();
@@ -69,6 +83,61 @@ describe('AuthService', () => {
       await expect(service.register(dto)).rejects.toBe(error);
 
       expect(usersService.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('login', () => {
+    const dto: LoginDto = {
+      username: 'ada',
+      password: 'a-secure-password',
+    };
+
+    it('should verify the password and return a signed access token', async () => {
+      const user = {
+        id: 'user-id',
+        username: 'ada',
+        passwordHash: 'hashed-password',
+        role: 'member',
+      } as User;
+      usersService.findByUsername.mockResolvedValue(user);
+      verify.mockResolvedValue(true);
+      jwtService.signAsync.mockResolvedValue('signed-token');
+
+      const result = await service.login(dto);
+
+      expect(usersService.findByUsername).toHaveBeenCalledWith(dto.username);
+      expect(verify).toHaveBeenCalledWith(user.passwordHash, dto.password);
+      expect(jwtService.signAsync).toHaveBeenCalledWith({
+        sub: user.id,
+        username: user.username,
+        role: user.role,
+      });
+      expect(result).toEqual({ accessToken: 'signed-token' });
+    });
+
+    it('should reject login when the user does not exist', async () => {
+      usersService.findByUsername.mockResolvedValue(null);
+
+      await expect(service.login(dto)).rejects.toThrow(
+        new UnauthorizedException('User not found'),
+      );
+
+      expect(verify).not.toHaveBeenCalled();
+      expect(jwtService.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('should reject login when the password is invalid', async () => {
+      const user = {
+        passwordHash: 'hashed-password',
+      } as User;
+      usersService.findByUsername.mockResolvedValue(user);
+      verify.mockResolvedValue(false);
+
+      await expect(service.login(dto)).rejects.toThrow(
+        new UnauthorizedException('Invalid email or password'),
+      );
+
+      expect(jwtService.signAsync).not.toHaveBeenCalled();
     });
   });
 });
