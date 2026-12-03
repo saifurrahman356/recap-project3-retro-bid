@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# SQLite database file
+/data/demo.sqlite
+
 # TypeScript build cache
 *.tsbuildinfo
 
