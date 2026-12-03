@@ -3,11 +3,13 @@ import {
   CreateDateColumn,
   Entity,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
+import { Bid } from '../../bids/entities/bid.entity.js';
 
 @Entity('auctions')
 export class Auction {
@@ -34,4 +36,7 @@ export class Auction {
 
   @ManyToOne(() => User, (user) => user.auctions, { onDelete: 'CASCADE' })
   seller: Relation<User>;
+
+  @OneToMany(() => Bid, (bid) => bid.auction)
+  bids: Relation<Bid[]>;
 }
