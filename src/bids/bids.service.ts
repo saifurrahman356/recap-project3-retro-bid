@@ -20,4 +20,14 @@ export class BidsService {
 
     return toDto(BidResponseDto, savedBid);
   }
+
+  async findHighestBidAmount(auctionId: string): Promise<number> {
+    const result = await this.bidRepository
+      .createQueryBuilder('bid')
+      .select('MAX(bid.amountInCents)', 'highestBid')
+      .where('bid.auctionId = :auctionId', { auctionId })
+      .getRawOne<{ highestBid: number | null }>();
+
+    return result?.highestBid ?? 0;
+  }
 }

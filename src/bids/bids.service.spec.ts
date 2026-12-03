@@ -7,6 +7,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 const bidRepository = {
   create: vi.fn(),
   save: vi.fn(),
+  createQueryBuilder: vi.fn(),
 } satisfies Partial<Repository<Bid>>;
 
 describe('BidsService', () => {
@@ -68,6 +69,71 @@ describe('BidsService', () => {
       bidRepository.save.mockRejectedValue(new Error('Database error'));
 
       await expect(service.placeBid(bid)).rejects.toThrow('Database error');
+    });
+  });
+
+  describe('findHighestBidAmount', () => {
+    it('should query the highest bid for the requested auction', async () => {
+      const queryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        getRawOne: vi.fn().mockResolvedValue({ highestBid: 2500 }),
+      };
+
+      bidRepository.createQueryBuilder.mockReturnValue(
+        queryBuilder as unknown as ReturnType<
+          Repository<Bid>['createQueryBuilder']
+        >,
+      );
+
+      const result = await service.findHighestBidAmount('auction-id');
+
+      expect(bidRepository.createQueryBuilder).toHaveBeenCalledWith('bid');
+
+      expect(queryBuilder.select).toHaveBeenCalledWith(
+        'MAX(bid.amountInCents)',
+        'highestBid',
+      );
+
+      expect(queryBuilder.where).toHaveBeenCalledWith(
+        'bid.auctionId = :auctionId',
+        { auctionId: 'auction-id' },
+      );
+
+      expect(queryBuilder.getRawOne).toHaveBeenCalledOnce();
+      expect(result).toBe(2500);
+    });
+
+    it('should return zero when the auction has no bids', async () => {
+      const queryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        getRawOne: vi.fn().mockResolvedValue({ highestBid: null }),
+      };
+      bidRepository.createQueryBuilder.mockReturnValue(
+        queryBuilder as unknown as ReturnType<
+          Repository<Bid>['createQueryBuilder']
+        >,
+      );
+
+      await expect(
+        service.findHighestBidAmount('auction-without-bids'),
+      ).resolves.toBe(0);
+    });
+
+    it('should return zero when the query returns no result', async () => {
+      const queryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        getRawOne: vi.fn().mockResolvedValue(undefined),
+      };
+      bidRepository.createQueryBuilder.mockReturnValue(
+        queryBuilder as unknown as ReturnType<
+          Repository<Bid>['createQueryBuilder']
+        >,
+      );
+
+      await expect(service.findHighestBidAmount('auction-id')).resolves.toBe(0);
     });
   });
 });

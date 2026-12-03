@@ -93,4 +93,75 @@ describe('BidsService integration', () => {
     expect(persistedBid?.auction.id).toBe(auction.id);
     expect(persistedBid?.bidder.id).toBe(bidder.id);
   });
+
+  it('should return the highest bid for the requested auction or zero when empty', async () => {
+    const seller = await userRepository.save(
+      userRepository.create({
+        username: 'seller',
+        passwordHash: 'password-hash',
+      }),
+    );
+    const bidder = await userRepository.save(
+      userRepository.create({
+        username: 'bidder',
+        passwordHash: 'password-hash',
+      }),
+    );
+    const auction1 = await auctionRepository.save(
+      auctionRepository.create({
+        title: 'Camera',
+        description: 'Vintage camera',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller,
+      }),
+    );
+    const auction2 = await auctionRepository.save(
+      auctionRepository.create({
+        title: 'Lens',
+        description: 'Vintage lens',
+        startingPriceInCents: 3000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller,
+      }),
+    );
+
+    await bidRepository.save([
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: auction1,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 7500,
+        auction: auction1,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 12000,
+        auction: auction2,
+        bidder,
+      }),
+    ]);
+
+    await expect(
+      bidsService.findHighestBidAmount(auction1.id),
+    ).resolves.toBe(7500);
+    await expect(
+      bidsService.findHighestBidAmount(auction2.id),
+    ).resolves.toBe(12000);
+
+    const auctionWithoutBids = await auctionRepository.save(
+      auctionRepository.create({
+        title: 'Tripod',
+        description: 'Vintage tripod',
+        startingPriceInCents: 1000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller,
+      }),
+    );
+    await expect(
+      bidsService.findHighestBidAmount(auctionWithoutBids.id),
+    ).resolves.toBe(0);
+  });
 });
