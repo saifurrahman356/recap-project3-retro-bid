@@ -11,6 +11,7 @@ import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { BidsService } from '../bids/bids.service.js';
 import { AuthUser } from '../auth/auth.types.js';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 
 const auctionRepository = {
   create: vi.fn(),
@@ -25,6 +26,7 @@ const usersService = {
 
 const bidsService = {
   placeBid: vi.fn(),
+  findHighestBidAmount: vi.fn(),
 } satisfies Partial<BidsService>;
 
 describe('AuctionsService', () => {
@@ -140,7 +142,7 @@ describe('AuctionsService', () => {
 
     expect(auctionRepository.findOne).toHaveBeenCalledWith({
       where: { id: 'auction-id' },
-      relations: { seller: true },
+      relations: { seller: true, bids: true },
     });
     expect(result).toBeInstanceOf(AuctionResponseDto);
     expect(result).toMatchObject({
@@ -163,18 +165,21 @@ describe('AuctionsService', () => {
       id: 'auction-id',
       title: 'Auction',
       seller: { username: 'ada' },
+      endsAt: new Date(Date.now() + 60_000),
+      startingPriceInCents: 500,
     };
     const bidder = {
       id: 'user-id',
-      username: 'ada',
+      username: 'ada1',
     };
     auctionRepository.findOne.mockResolvedValue(auction);
     usersService.findOneOrThrow.mockResolvedValue(bidder);
+    bidsService.findHighestBidAmount.mockResolvedValue(0);
 
     const auctionId = 'auction-id';
     const user = {
       id: 'user-id',
-      username: 'ada',
+      username: 'ada1',
       role: 'member',
     } satisfies AuthUser;
     const amountInCents = 1000;
@@ -183,7 +188,7 @@ describe('AuctionsService', () => {
 
     expect(auctionRepository.findOne).toHaveBeenCalledWith({
       where: { id: auctionId },
-      relations: { seller: true },
+      relations: { seller: true, bids: true },
     });
     expect(usersService.findOneOrThrow).toHaveBeenCalledWith(user.username);
     expect(bidsService.placeBid).toHaveBeenCalledWith({
@@ -191,5 +196,98 @@ describe('AuctionsService', () => {
       auction,
       bidder,
     });
+  });
+
+  describe('placeBid validation', () => {
+    const user = {
+      id: 'user-id',
+      username: 'bob',
+      role: 'member',
+    } satisfies AuthUser;
+    const futureDate = new Date(Date.now() + 60_000);
+
+    it('should reject a bid by the auction seller', async () => {
+      const auction = {
+        id: 'auction-id',
+        seller: { username: user.username },
+        endsAt: futureDate,
+        startingPriceInCents: 5000,
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(
+        service.placeBid('auction-id', user, 6000),
+      ).rejects.toThrow(
+        new ForbiddenException('The seller cannot bid on their own auction.'),
+      );
+
+      expect(bidsService.findHighestBidAmount).not.toHaveBeenCalled();
+      expect(bidsService.placeBid).not.toHaveBeenCalled();
+    });
+
+    it('should reject a bid on an auction that has ended', async () => {
+      const auction = {
+        id: 'auction-id',
+        seller: { username: 'ada' },
+        endsAt: new Date(Date.now() - 60_000),
+        startingPriceInCents: 5000,
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(
+        service.placeBid('auction-id', user, 6000),
+      ).rejects.toThrow(
+        new ConflictException('The auction has already ended.'),
+      );
+
+      expect(bidsService.findHighestBidAmount).not.toHaveBeenCalled();
+      expect(bidsService.placeBid).not.toHaveBeenCalled();
+    });
+
+    it('should reject a bid below the starting price', async () => {
+      const auction = {
+        id: 'auction-id',
+        seller: { username: 'ada' },
+        endsAt: futureDate,
+        startingPriceInCents: 5000,
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(
+        service.placeBid('auction-id', user, 4999),
+      ).rejects.toThrow(
+        new ConflictException('Bid amount must be at least 5000.'),
+      );
+
+      expect(bidsService.findHighestBidAmount).not.toHaveBeenCalled();
+      expect(bidsService.placeBid).not.toHaveBeenCalled();
+    });
+
+    it.each([6000, 5999])(
+      'should reject a bid that does not exceed the current highest bid (%i)',
+      async (amountInCents) => {
+        const auction = {
+          id: 'auction-id',
+          seller: { username: 'ada' },
+          endsAt: futureDate,
+          startingPriceInCents: 5000,
+        };
+        auctionRepository.findOne.mockResolvedValue(auction);
+        bidsService.findHighestBidAmount.mockResolvedValue(6000);
+
+        await expect(
+          service.placeBid('auction-id', user, amountInCents),
+        ).rejects.toThrow(
+          new ConflictException(
+            'Bid amount must be greater than the current highest bid 6000.',
+          ),
+        );
+
+        expect(bidsService.findHighestBidAmount).toHaveBeenCalledWith(
+          auction.id,
+        );
+        expect(bidsService.placeBid).not.toHaveBeenCalled();
+      },
+    );
   });
 });
