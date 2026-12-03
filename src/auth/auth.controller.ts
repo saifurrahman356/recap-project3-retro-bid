@@ -1,4 +1,5 @@
 import { Controller, Post, Body } from '@nestjs/common';
+import { ApiOperation } from '@nestjs/swagger';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UserResponseDto } from '../users/dto/user-response.dto.js';
@@ -11,6 +12,7 @@ export class AuthController {
 
   @Post('register')
   @Public()
+  @ApiOperation({ summary: 'Registers a new user' })
   async create(@Body() registerDto: RegisterDto): Promise<UserResponseDto> {
     const user = await this.authService.register(registerDto);
     return toDto(UserResponseDto, user);
