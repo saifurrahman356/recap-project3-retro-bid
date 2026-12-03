@@ -6,6 +6,7 @@ import {
   Body,
   Get,
 } from '@nestjs/common';
+
 import {
   ApiNotFoundResponse,
   ApiOperation,
@@ -16,6 +17,7 @@ import { type AuthUser } from '../auth/auth.types.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionsService } from './auctions.service.js';
 import { Public } from '../decorators/public.decorator.js';
+import { CreateBidDto } from '../bids/dto/create-bid.dto.js';
 
 @Controller('auctions')
 export class AuctionsController {
@@ -47,5 +49,17 @@ export class AuctionsController {
       endsAt: dto.endsAt,
       seller: user.username,
     });
+  }
+
+  @Post(`/:id/bids`)
+  @ApiOperation({ summary: 'Places a bid on an auction' })
+  @ApiNotFoundResponse({ description: 'Auction not found' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  placeBid(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) auctionId: string,
+    @Body() dto: CreateBidDto,
+  ) {
+    return this.auctionsService.placeBid(auctionId, user, dto.amountInCents);
   }
 }

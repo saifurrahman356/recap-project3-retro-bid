@@ -11,6 +11,7 @@ const auctionsService = {
   create: vi.fn(),
   findAll: vi.fn(),
   findById: vi.fn(),
+  placeBid: vi.fn(),
 } satisfies Partial<AuctionsService>;
 
 describe('AuctionsController', () => {
@@ -112,6 +113,36 @@ describe('AuctionsController', () => {
       const result = await controller.getAuctionById('auction-id');
 
       expect(auctionsService.findById).toHaveBeenCalledWith('auction-id');
+      expect(result).toBe(response);
+    });
+  });
+
+  describe('placeBid', () => {
+    it('should call placeBid on the service and return the result', async () => {
+      const user: AuthUser = {
+        id: 'user-id',
+        username: 'ada',
+        role: 'member',
+      };
+      const auctionId = 'auction-id';
+      const amountInCents = 1000;
+      const response = {
+        amountInCents,
+        auction: { id: auctionId },
+        bidder: user.username,
+      };
+
+      auctionsService.placeBid.mockResolvedValue(response);
+
+      const result = await controller.placeBid(user, auctionId, {
+        amountInCents,
+      });
+
+      expect(auctionsService.placeBid).toHaveBeenCalledWith(
+        auctionId,
+        user,
+        amountInCents,
+      );
       expect(result).toBe(response);
     });
   });
