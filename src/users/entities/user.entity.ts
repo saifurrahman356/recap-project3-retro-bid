@@ -1,4 +1,11 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  OneToMany,
+  type Relation,
+} from 'typeorm';
+import { Auction } from '../../auctions/entities/auction.entity.js';
 
 export type Role = 'member' | 'moderator';
 
@@ -15,4 +22,7 @@ export class User {
 
   @Column({ type: 'text', default: 'member' })
   role: Role;
+
+  @OneToMany(() => Auction, (auction) => auction.user)
+  auctions: Relation<Auction[]>;
 }
