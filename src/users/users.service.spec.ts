@@ -60,6 +60,32 @@ describe('UsersService', () => {
     });
   });
 
+  describe('findOneOrThrow', () => {
+    it('should return a user when username exists', async () => {
+      const user = { username: 'ada' } as User;
+      users.findOneBy.mockResolvedValue(user);
+
+      const result = await service.findOneOrThrow('ada');
+
+      expect(result).toBe(user);
+      expect(users.findOneBy).toHaveBeenCalledWith({
+        username: 'ada',
+      });
+    });
+
+    it('should throw NotFoundException when username does not exist', async () => {
+      users.findOneBy.mockResolvedValue(null);
+
+      await expect(service.findOneOrThrow('unknown')).rejects.toThrow(
+        new NotFoundException(`User with username unknown not found`),
+      );
+
+      expect(users.findOneBy).toHaveBeenCalledWith({
+        username: 'unknown',
+      });
+    });
+  });
+
   describe('create', () => {
     it('should create and return a user', async () => {
       const user = {

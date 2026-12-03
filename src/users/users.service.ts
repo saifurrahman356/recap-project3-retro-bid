@@ -18,6 +18,14 @@ export class UsersService {
     return this.users.findOneBy({ username });
   }
 
+  async findOneOrThrow(username: string): Promise<User> {
+    const user = await this.users.findOneBy({ username });
+    if (!user) {
+      throw new NotFoundException(`User with username ${username} not found`);
+    }
+    return user;
+  }
+
   async create(username: string, passwordHash: string): Promise<User> {
     const existingUser = await this.users.existsBy({ username });
 
