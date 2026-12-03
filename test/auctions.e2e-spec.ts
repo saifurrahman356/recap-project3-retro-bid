@@ -83,4 +83,18 @@ describe('AuctionsController (e2e)', () => {
       seller: 'Adam',
     });
   });
+
+  it(`retrieves an auction by ID, 404 if not found`, async () => {
+    await request(app.getHttpServer())
+      .get('/auctions/' + crypto.randomUUID())
+      .set('Authorization', `Bearer ${token}`)
+      .expect(404);
+  });
+
+  it(`retrieves an auction by ID, 400 if invalid ID`, async () => {
+    await request(app.getHttpServer())
+      .get('/auctions/invalid-id')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(400);
+  });
 });
