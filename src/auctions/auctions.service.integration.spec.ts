@@ -8,14 +8,18 @@ import { AuctionsService } from './auctions.service.js';
 import { Auction } from './entities/auction.entity.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { CreateAuctionInput } from './auctions.types.js';
+import { Bid } from '../bids/entities/bid.entity.js';
+import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthUser } from '../auth/auth.types.js';
+import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 
 describe('AuctionsService integration', () => {
   let moduleRef: TestingModule;
   let auctionsService: AuctionsService;
   let usersService: UsersService;
   let auctionRepository: Repository<Auction>;
+  let bidRepository: Repository<Bid>;
 
   beforeEach(async () => {
     moduleRef = await Test.createTestingModule({
@@ -36,6 +40,9 @@ describe('AuctionsService integration', () => {
       getRepositoryToken(Auction),
       { strict: false },
     );
+    bidRepository = moduleRef.get<Repository<Bid>>(getRepositoryToken(Bid), {
+      strict: false,
+    });
   });
 
   afterEach(async () => {
@@ -99,7 +106,7 @@ describe('AuctionsService integration', () => {
     const result = await auctionsService.findAll();
 
     expect(result).toHaveLength(1);
-    expect(result[0]).toBeInstanceOf(AuctionResponseDto);
+    expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
     expect(result[0]).toMatchObject({
       title: payload.title,
       description: payload.description,
@@ -129,6 +136,59 @@ describe('AuctionsService integration', () => {
       startingPriceInCents: payload.startingPriceInCents,
       seller: seller.username,
     });
+  });
+
+  it('should return only the auction bids ordered by amount, or an empty array', async () => {
+    const seller = await usersService.create('seller', 'password-hash');
+    const bidder = await usersService.create('bidder', 'password-hash');
+    const createAuction = (title: string): CreateAuctionInput => ({
+      title,
+      description: `${title} description`,
+      startingPriceInCents: 5000,
+      endsAt: new Date(Date.now() + 60_000),
+      seller: seller.username,
+    });
+    const auction1 = await auctionsService.create(createAuction('Camera'));
+    const auction2 = await auctionsService.create(createAuction('Lens'));
+    const auctionWithoutBids = await auctionsService.create(
+      createAuction('Tripod'),
+    );
+    const persistedAuction1 = await auctionRepository.findOneByOrFail({
+      id: auction1.id,
+    });
+    const persistedAuction2 = await auctionRepository.findOneByOrFail({
+      id: auction2.id,
+    });
+
+    await bidRepository.save([
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: persistedAuction1,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 8000,
+        auction: persistedAuction1,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 12000,
+        auction: persistedAuction2,
+        bidder,
+      }),
+    ]);
+
+    const result = await auctionsService.findBidsByAuctionId(auction1.id);
+
+    expect(result).toHaveLength(2);
+    expect(result[0]).toBeInstanceOf(BidResponseDto);
+    expect(result).toMatchObject([
+      { amountInCents: 8000, bidder: bidder.username },
+      { amountInCents: 6000, bidder: bidder.username },
+    ]);
+    await expect(
+      auctionsService.findBidsByAuctionId(auctionWithoutBids.id),
+    ).resolves.toEqual([]);
   });
 
   it(`place a bid successfully`, async () => {

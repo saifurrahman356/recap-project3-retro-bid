@@ -5,6 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
+import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BidsService } from '../bids/bids.service.js';
@@ -24,16 +25,16 @@ export class AuctionsService {
     private readonly userService: UsersService,
   ) {}
 
-  async findAll(): Promise<AuctionResponseDto[]> {
+  async findAll(): Promise<AuctionListResponseDto[]> {
     const auctions = await this.auctionRepository.find({
       relations: { seller: true },
       order: { endsAt: 'ASC' },
     });
-    return auctions.map((auction) => toDto(AuctionResponseDto, auction));
+    return auctions.map((auction) => toDto(AuctionListResponseDto, auction));
   }
 
   async findById(id: string): Promise<AuctionResponseDto> {
-    const auction = await this.findOneOrThrow(id);
+    const auction = await this.findOneWithoutBidsOrThrow(id);
     const highestBid = await this.bidService.findHighestBidAmount(auction.id);
     return toDto(AuctionResponseDto, { ...auction, highestBid });
   }
@@ -55,16 +56,21 @@ export class AuctionsService {
     user: AuthUser,
     amountInCents: number,
   ): Promise<BidResponseDto> {
-    const auction = await this.findOneOrThrow(auctionId);
+    const auction = await this.findOneWithoutBidsOrThrow(auctionId);
     await this.validateBid(auction, user, amountInCents);
     const bidder = await this.userService.findOneOrThrow(user.username);
     return this.bidService.placeBid({ amountInCents, auction, bidder });
   }
 
-  async findOneOrThrow(id: string): Promise<Auction> {
+  async findBidsByAuctionId(auctionId: string): Promise<BidResponseDto[]> {
+    const bids = await this.bidService.findBidsByAuctionId(auctionId);
+    return bids;
+  }
+
+  async findOneWithoutBidsOrThrow(id: string): Promise<Auction> {
     const auction = await this.auctionRepository.findOne({
       where: { id },
-      relations: { seller: true, bids: true },
+      relations: { seller: true },
     });
 
     if (!auction) {

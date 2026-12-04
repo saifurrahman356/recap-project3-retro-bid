@@ -12,7 +12,8 @@ import { UsersService } from '../users/users.service.js';
 import { BidsService } from '../bids/bids.service.js';
 import { AuthUser } from '../auth/auth.types.js';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { start } from 'repl';
+import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
+import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 
 const auctionRepository = {
   create: vi.fn(),
@@ -28,6 +29,7 @@ const usersService = {
 const bidsService = {
   placeBid: vi.fn(),
   findHighestBidAmount: vi.fn(),
+  findBidsByAuctionId: vi.fn(),
 } satisfies Partial<BidsService>;
 
 describe('AuctionsService', () => {
@@ -128,7 +130,7 @@ describe('AuctionsService', () => {
       order: { endsAt: 'ASC' },
     });
     expect(result).toHaveLength(2);
-    expect(result[0]).toBeInstanceOf(AuctionResponseDto);
+    expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
   });
 
   it('findById should return an auction by ID', async () => {
@@ -143,7 +145,7 @@ describe('AuctionsService', () => {
 
     expect(auctionRepository.findOne).toHaveBeenCalledWith({
       where: { id: 'auction-id' },
-      relations: { seller: true, bids: true },
+      relations: { seller: true },
     });
     expect(result).toBeInstanceOf(AuctionResponseDto);
     expect(result).toMatchObject({
@@ -200,6 +202,24 @@ describe('AuctionsService', () => {
     );
   });
 
+  it('findBidsByAuctionId should return bids from the bids service', async () => {
+    const auctionId = 'auction-id';
+    const bids = [
+      {
+        id: 'bid-id',
+        amountInCents: 6000,
+        bidder: 'bob',
+        createdAt: new Date('2029-12-01T00:00:00.000Z'),
+      },
+    ] satisfies BidResponseDto[];
+    bidsService.findBidsByAuctionId.mockResolvedValue(bids);
+
+    const result = await service.findBidsByAuctionId(auctionId);
+
+    expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auctionId);
+    expect(result).toBe(bids);
+  });
+
   it('placeBid should call bidsService.placeBid with the resolved auction and bidder', async () => {
     const auction = {
       id: 'auction-id',
@@ -228,7 +248,7 @@ describe('AuctionsService', () => {
 
     expect(auctionRepository.findOne).toHaveBeenCalledWith({
       where: { id: auctionId },
-      relations: { seller: true, bids: true },
+      relations: { seller: true },
     });
     expect(usersService.findOneOrThrow).toHaveBeenCalledWith(user.username);
     expect(bidsService.placeBid).toHaveBeenCalledWith({
@@ -324,4 +344,13 @@ describe('AuctionsService', () => {
       },
     );
   });
+
+  describe('findAll', () => {
+    it('should return all auctions as AuctionListResponseDto', async () => {
+      const result = await service.findAll();
+      expect(result).toBeInstanceOf(Array);
+    });
+  });
+
+  
 });
