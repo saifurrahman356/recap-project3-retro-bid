@@ -83,27 +83,15 @@ export class AuctionsService {
     user: AuthUser,
     dto: UpdateAuctionDto,
   ): Promise<AuctionResponseDto> {
-    const auction = await this.findOneWithoutBidsOrThrow(id);
-    if (auction.seller.username !== user.username) {
-      throw new ForbiddenException('Only the seller can update the auction.');
-    }
-
-    if (auction.endsAt <= new Date()) {
-      throw new ConflictException(
-        'Cannot update an auction that has already ended.',
-      );
-    }
-
-    const bids = await this.bidService.findBidsByAuctionId(auction.id);
-    if (bids.length > 0) {
-      throw new ConflictException(
-        'Cannot update an auction with existing bids.',
-      );
-    }
-
+    const auction = await this.validateAuctionUpdate(id, user);
     this.auctionRepository.merge(auction, dto);
     const updatedAuction = await this.auctionRepository.save(auction);
     return toDto(AuctionResponseDto, updatedAuction);
+  }
+
+  async delete(id: string, user: AuthUser): Promise<void> {
+    const auction = await this.validateAuctionUpdate(id, user);
+    await this.auctionRepository.remove(auction);
   }
 
   async placeBid(
@@ -164,5 +152,28 @@ export class AuctionsService {
         `Bid amount must be greater than the current highest bid ${highestBid}.`,
       );
     }
+  }
+
+  private async validateAuctionUpdate(id: string, user: AuthUser) {
+    const auction = await this.findOneWithoutBidsOrThrow(id);
+    if (auction.seller.username !== user.username) {
+      throw new ForbiddenException(
+        'Only the seller is allowed to perform this action on the auction.',
+      );
+    }
+
+    if (auction.endsAt <= new Date()) {
+      throw new ConflictException(
+        'Cannot perform this action on an auction that has already ended.',
+      );
+    }
+
+    const bids = await this.bidService.findBidsByAuctionId(auction.id);
+    if (bids.length > 0) {
+      throw new ConflictException(
+        'Cannot perform this action on an auction with existing bids.',
+      );
+    }
+    return auction;
   }
 }

@@ -29,6 +29,7 @@ const auctionRepository = {
   create: vi.fn(),
   save: vi.fn(),
   merge: vi.fn(),
+  remove: vi.fn(),
   createQueryBuilder: vi.fn(() => auctionQueryBuilder),
   find: vi.fn(),
   findOne: vi.fn(),
@@ -370,6 +371,90 @@ describe('AuctionsService', () => {
       expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auction.id);
       expect(auctionRepository.merge).not.toHaveBeenCalled();
       expect(auctionRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('delete', () => {
+    const user = {
+      id: 'seller-id',
+      username: 'ada',
+      role: 'member',
+    } satisfies AuthUser;
+
+    it('should remove the auction after validating it can be changed', async () => {
+      const auction = {
+        id: 'auction-id',
+        endsAt: new Date(Date.now() + 60_000),
+        seller: { username: user.username },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findBidsByAuctionId.mockResolvedValue([]);
+
+      await service.delete(auction.id, user);
+
+      expect(auctionRepository.findOne).toHaveBeenCalledWith({
+        where: { id: auction.id },
+        relations: { seller: true },
+      });
+      expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auction.id);
+      expect(auctionRepository.remove).toHaveBeenCalledWith(auction);
+    });
+
+    it('should not remove the auction when the user is not its seller', async () => {
+      const auction = {
+        id: 'auction-id',
+        endsAt: new Date(Date.now() + 60_000),
+        seller: { username: 'another-seller' },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(service.delete(auction.id, user)).rejects.toThrow(
+        new ForbiddenException(
+          'Only the seller is allowed to perform this action on the auction.',
+        ),
+      );
+
+      expect(bidsService.findBidsByAuctionId).not.toHaveBeenCalled();
+      expect(auctionRepository.remove).not.toHaveBeenCalled();
+    });
+
+    it('should not remove the auction after it has ended', async () => {
+      const auction = {
+        id: 'auction-id',
+        endsAt: new Date(Date.now() - 60_000),
+        seller: { username: user.username },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(service.delete(auction.id, user)).rejects.toThrow(
+        new ConflictException(
+          'Cannot perform this action on an auction that has already ended.',
+        ),
+      );
+
+      expect(bidsService.findBidsByAuctionId).not.toHaveBeenCalled();
+      expect(auctionRepository.remove).not.toHaveBeenCalled();
+    });
+
+    it('should not remove the auction when it has bids', async () => {
+      const auction = {
+        id: 'auction-id',
+        endsAt: new Date(Date.now() + 60_000),
+        seller: { username: user.username },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findBidsByAuctionId.mockResolvedValue([
+        { id: 'bid-id' } as BidResponseDto,
+      ]);
+
+      await expect(service.delete(auction.id, user)).rejects.toThrow(
+        new ConflictException(
+          'Cannot perform this action on an auction with existing bids.',
+        ),
+      );
+
+      expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auction.id);
+      expect(auctionRepository.remove).not.toHaveBeenCalled();
     });
   });
 

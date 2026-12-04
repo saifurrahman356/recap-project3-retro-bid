@@ -249,7 +249,9 @@ describe('AuctionsService integration', () => {
       await expect(
         auctionsService.update(createdAuction.id, user, dto),
       ).rejects.toThrow(
-        new ForbiddenException('Only the seller can update the auction.'),
+        new ForbiddenException(
+          'Only the seller is allowed to perform this action on the auction.',
+        ),
       );
 
       const persistedAuction = await auctionRepository.findOneByOrFail({
@@ -278,7 +280,7 @@ describe('AuctionsService integration', () => {
         auctionsService.update(createdAuction.id, user, dto),
       ).rejects.toThrow(
         new ConflictException(
-          'Cannot update an auction that has already ended.',
+          'Cannot perform this action on an auction that has already ended.',
         ),
       );
 
@@ -318,7 +320,9 @@ describe('AuctionsService integration', () => {
       await expect(
         auctionsService.update(createdAuction.id, user, dto),
       ).rejects.toThrow(
-        new ConflictException('Cannot update an auction with existing bids.'),
+        new ConflictException(
+          'Cannot perform this action on an auction with existing bids.',
+        ),
       );
 
       const unchangedAuction = await auctionRepository.findOneByOrFail({
@@ -326,6 +330,132 @@ describe('AuctionsService integration', () => {
       });
       expect(unchangedAuction.title).toBe('Vintage camera');
       expect(unchangedAuction.description).toBe('Original description');
+    });
+  });
+
+  describe('delete', () => {
+    it('should delete the auction from the database', async () => {
+      const seller = await usersService.create('delete-seller', 'password-hash');
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      });
+      const user = {
+        id: seller.id,
+        username: seller.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await auctionsService.delete(createdAuction.id, user);
+
+      await expect(
+        auctionRepository.findOneBy({ id: createdAuction.id }),
+      ).resolves.toBeNull();
+    });
+
+    it('should not delete the auction when the user is not its seller', async () => {
+      const seller = await usersService.create('delete-owner', 'password-hash');
+      const otherUser = await usersService.create(
+        'delete-other-user',
+        'password-hash',
+      );
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      });
+      const user = {
+        id: otherUser.id,
+        username: otherUser.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await expect(
+        auctionsService.delete(createdAuction.id, user),
+      ).rejects.toThrow(
+        new ForbiddenException(
+          'Only the seller is allowed to perform this action on the auction.',
+        ),
+      );
+
+      await expect(
+        auctionRepository.findOneBy({ id: createdAuction.id }),
+      ).resolves.not.toBeNull();
+    });
+
+    it('should not delete an auction that has ended', async () => {
+      const seller = await usersService.create('delete-ended', 'password-hash');
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() - 60_000),
+        seller: seller.username,
+      });
+      const user = {
+        id: seller.id,
+        username: seller.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await expect(
+        auctionsService.delete(createdAuction.id, user),
+      ).rejects.toThrow(
+        new ConflictException(
+          'Cannot perform this action on an auction that has already ended.',
+        ),
+      );
+
+      await expect(
+        auctionRepository.findOneBy({ id: createdAuction.id }),
+      ).resolves.not.toBeNull();
+    });
+
+    it('should not delete an auction that has bids', async () => {
+      const seller = await usersService.create('delete-bid-owner', 'password-hash');
+      const bidder = await usersService.create(
+        'delete-bidder',
+        'password-hash',
+      );
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      });
+      const persistedAuction = await auctionRepository.findOneByOrFail({
+        id: createdAuction.id,
+      });
+      await bidRepository.save(
+        bidRepository.create({
+          amountInCents: 6000,
+          auction: persistedAuction,
+          bidder,
+        }),
+      );
+      const user = {
+        id: seller.id,
+        username: seller.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await expect(
+        auctionsService.delete(createdAuction.id, user),
+      ).rejects.toThrow(
+        new ConflictException(
+          'Cannot perform this action on an auction with existing bids.',
+        ),
+      );
+
+      await expect(
+        auctionRepository.findOneBy({ id: createdAuction.id }),
+      ).resolves.not.toBeNull();
     });
   });
 
