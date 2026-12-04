@@ -6,8 +6,10 @@ import {
   Body,
   Get,
   Query,
+  Patch,
 } from '@nestjs/common';
 import { AuctionQueryDto } from '../common/dto/auction-query.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 import {
   ApiNotFoundResponse,
@@ -52,6 +54,18 @@ export class AuctionsController {
       endsAt: dto.endsAt,
       seller: user.username,
     });
+  }
+
+  @Patch('/:id')
+  @ApiOperation({ summary: 'Updates an auction by ID' })
+  @ApiNotFoundResponse({ description: 'Auction not found' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  updateAuction(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAuctionDto,
+  ) {
+    return this.auctionsService.update(id, user, dto);
   }
 
   @Get('/:id/bids')

@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AuthUser } from '../auth/auth.types.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 import { AuctionsController } from './auctions.controller.js';
 import { AuctionsService } from './auctions.service.js';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
@@ -13,6 +14,7 @@ const auctionsService = {
   create: vi.fn(),
   findAll: vi.fn(),
   findById: vi.fn(),
+  update: vi.fn(),
   findBidsByAuctionId: vi.fn(),
   placeBid: vi.fn(),
 } satisfies Partial<AuctionsService>;
@@ -131,6 +133,33 @@ describe('AuctionsController', () => {
       const result = await controller.getAuctionById('auction-id');
 
       expect(auctionsService.findById).toHaveBeenCalledWith('auction-id');
+      expect(result).toBe(response);
+    });
+  });
+
+  describe('updateAuction', () => {
+    it('should call update on the service with the auction ID, user, and DTO', async () => {
+      const user: AuthUser = {
+        id: 'seller-id',
+        username: 'ada',
+        role: 'member',
+      };
+      const auctionId = 'auction-id';
+      const dto: UpdateAuctionDto = {
+        title: 'Updated camera',
+        description: 'Updated description',
+      };
+      const response = {
+        id: auctionId,
+        title: dto.title,
+        description: dto.description,
+        seller: user.username,
+      } as AuctionResponseDto;
+      auctionsService.update.mockResolvedValue(response);
+
+      const result = await controller.updateAuction(user, auctionId, dto);
+
+      expect(auctionsService.update).toHaveBeenCalledWith(auctionId, user, dto);
       expect(result).toBe(response);
     });
   });
