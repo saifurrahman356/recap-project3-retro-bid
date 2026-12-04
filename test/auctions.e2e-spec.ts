@@ -127,4 +127,39 @@ describe('AuctionsController (e2e)', () => {
       bidder: 'bidder',
     });
   });
+
+  it(`returns all bids for an auction`, async () => {
+    const auctionResponse = await request(app.getHttpServer())
+      .post('/auctions')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000).toISOString(),
+      })
+      .expect(201);
+
+    const auctionId = auctionResponse.body.id;
+
+    await request(app.getHttpServer())
+      .post(`/auctions/${auctionId}/bids`)
+      .set('Authorization', `Bearer ${bidderToken}`)
+      .send({
+        amountInCents: 6000,
+      })
+      .expect(201);
+
+    const bidsResponse = await request(app.getHttpServer())
+      .get(`/auctions/${auctionId}/bids`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(bidsResponse.body).toBeInstanceOf(Array);
+    expect(bidsResponse.body).toHaveLength(1);
+    expect(bidsResponse.body[0]).toMatchObject({
+      amountInCents: 6000,
+      bidder: 'bidder',
+    });
+  });
 });
