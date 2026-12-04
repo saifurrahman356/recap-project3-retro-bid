@@ -7,6 +7,7 @@ import {
   Get,
   Query,
   Patch,
+  Delete,
 } from '@nestjs/common';
 import { AuctionQueryDto } from '../common/dto/auction-query.dto.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
@@ -69,6 +70,17 @@ export class AuctionsController {
     @Body() dto: UpdateAuctionDto,
   ) {
     return this.auctionsService.update(id, user, dto);
+  }
+
+  @Delete('/:id')
+  @ApiOperation({ summary: 'Deletes an auction by ID' })
+  @ApiNotFoundResponse({ description: 'Auction not found' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  deleteAuction(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.auctionsService.delete(id, user);
   }
 
   @Get('/:id/bids')

@@ -15,6 +15,7 @@ const auctionsService = {
   findAll: vi.fn(),
   findById: vi.fn(),
   update: vi.fn(),
+  delete: vi.fn(),
   findBidsByAuctionId: vi.fn(),
   placeBid: vi.fn(),
 } satisfies Partial<AuctionsService>;
@@ -161,6 +162,22 @@ describe('AuctionsController', () => {
 
       expect(auctionsService.update).toHaveBeenCalledWith(auctionId, user, dto);
       expect(result).toBe(response);
+    });
+  });
+
+  describe('deleteAuction', () => {
+    it('should call delete on the service with the auction ID and authenticated user', async () => {
+      const user: AuthUser = {
+        id: 'seller-id',
+        username: 'ada',
+        role: 'member',
+      };
+      const auctionId = 'auction-id';
+      auctionsService.delete.mockResolvedValue(undefined);
+
+      await controller.deleteAuction(user, auctionId);
+
+      expect(auctionsService.delete).toHaveBeenCalledWith(auctionId, user);
     });
   });
 
