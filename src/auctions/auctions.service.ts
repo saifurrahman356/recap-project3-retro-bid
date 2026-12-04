@@ -88,6 +88,12 @@ export class AuctionsService {
       throw new ForbiddenException('Only the seller can update the auction.');
     }
 
+    if (auction.endsAt <= new Date()) {
+      throw new ConflictException(
+        'Cannot update an auction that has already ended.',
+      );
+    }
+
     const bids = await this.bidService.findBidsByAuctionId(auction.id);
     if (bids.length > 0) {
       throw new ConflictException(

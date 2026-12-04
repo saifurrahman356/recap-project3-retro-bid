@@ -286,6 +286,7 @@ describe('AuctionsService', () => {
         id: 'auction-id',
         title: 'Vintage camera',
         description: 'Original description',
+        endsAt: new Date(Date.now() + 60_000),
         seller: { username: user.username },
       };
       const updatedAuction = { ...auction, ...dto };
@@ -314,6 +315,7 @@ describe('AuctionsService', () => {
     it('should reject updates by anyone other than the seller', async () => {
       const auction = {
         id: 'auction-id',
+        endsAt: new Date(Date.now() + 60_000),
         seller: { username: 'another-seller' },
       };
       auctionRepository.findOne.mockResolvedValue(auction);
@@ -327,9 +329,29 @@ describe('AuctionsService', () => {
       expect(auctionRepository.save).not.toHaveBeenCalled();
     });
 
+    it('should reject updates when the auction has ended', async () => {
+      const auction = {
+        id: 'auction-id',
+        endsAt: new Date(Date.now() - 60_000),
+        seller: { username: user.username },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(service.update(auction.id, user, dto)).rejects.toThrow(
+        new ConflictException(
+          'Cannot update an auction that has already ended.',
+        ),
+      );
+
+      expect(bidsService.findBidsByAuctionId).not.toHaveBeenCalled();
+      expect(auctionRepository.merge).not.toHaveBeenCalled();
+      expect(auctionRepository.save).not.toHaveBeenCalled();
+    });
+
     it('should reject updates when the auction has bids', async () => {
       const auction = {
         id: 'auction-id',
+        endsAt: new Date(Date.now() + 60_000),
         seller: { username: user.username },
       };
       auctionRepository.findOne.mockResolvedValue(auction);

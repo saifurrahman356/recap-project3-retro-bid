@@ -259,6 +259,36 @@ describe('AuctionsService integration', () => {
       expect(persistedAuction.description).toBe('Original description');
     });
 
+    it('should not update an auction that has ended', async () => {
+      const seller = await usersService.create('ended-owner', 'password-hash');
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'Original description',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() - 60_000),
+        seller: seller.username,
+      });
+      const user = {
+        id: seller.id,
+        username: seller.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await expect(
+        auctionsService.update(createdAuction.id, user, dto),
+      ).rejects.toThrow(
+        new ConflictException(
+          'Cannot update an auction that has already ended.',
+        ),
+      );
+
+      const persistedAuction = await auctionRepository.findOneByOrFail({
+        id: createdAuction.id,
+      });
+      expect(persistedAuction.title).toBe('Vintage camera');
+      expect(persistedAuction.description).toBe('Original description');
+    });
+
     it('should not update an auction that already has bids', async () => {
       const seller = await usersService.create('bid-owner', 'password-hash');
       const bidder = await usersService.create('bidder', 'password-hash');

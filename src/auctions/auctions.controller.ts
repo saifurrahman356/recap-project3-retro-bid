@@ -57,7 +57,10 @@ export class AuctionsController {
   }
 
   @Patch('/:id')
-  @ApiOperation({ summary: 'Updates an auction by ID' })
+  @ApiOperation({
+    summary:
+      'Updates an auction by ID, only by the seller, if the auction has not ended and no bids have been placed',
+  })
   @ApiNotFoundResponse({ description: 'Auction not found' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   updateAuction(
