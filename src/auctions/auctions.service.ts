@@ -15,6 +15,7 @@ import { toDto } from '../common/utils/transform.util.js';
 import { CreateAuctionInput } from './auctions.types.js';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { AuthUser } from '../auth/auth.types.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 @Injectable()
 export class AuctionsService {
@@ -75,6 +76,28 @@ export class AuctionsService {
 
     const savedAuction = await this.auctionRepository.save(auction);
     return toDto(AuctionResponseDto, savedAuction);
+  }
+
+  async update(
+    id: string,
+    user: AuthUser,
+    dto: UpdateAuctionDto,
+  ): Promise<AuctionResponseDto> {
+    const auction = await this.findOneWithoutBidsOrThrow(id);
+    if (auction.seller.username !== user.username) {
+      throw new ForbiddenException('Only the seller can update the auction.');
+    }
+
+    const bids = await this.bidService.findBidsByAuctionId(auction.id);
+    if (bids.length > 0) {
+      throw new ConflictException(
+        'Cannot update an auction with existing bids.',
+      );
+    }
+
+    this.auctionRepository.merge(auction, dto);
+    const updatedAuction = await this.auctionRepository.save(auction);
+    return toDto(AuctionResponseDto, updatedAuction);
   }
 
   async placeBid(

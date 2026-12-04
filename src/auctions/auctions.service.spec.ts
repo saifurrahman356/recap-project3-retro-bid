@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
 import { vi } from 'vitest';
 
 import { AuctionsService } from './auctions.service.js';
@@ -14,6 +13,7 @@ import { AuthUser } from '../auth/auth.types.js';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 const auctionQueryBuilder = {
   leftJoinAndSelect: vi.fn().mockReturnThis(),
@@ -28,6 +28,7 @@ const auctionQueryBuilder = {
 const auctionRepository = {
   create: vi.fn(),
   save: vi.fn(),
+  merge: vi.fn(),
   createQueryBuilder: vi.fn(() => auctionQueryBuilder),
   find: vi.fn(),
   findOne: vi.fn(),
@@ -267,6 +268,83 @@ describe('AuctionsService', () => {
     await expect(service.findById('non-existent-id')).rejects.toThrow(
       'Auction with the given ID non-existent-id not found',
     );
+  });
+
+  describe('update', () => {
+    const user = {
+      id: 'seller-id',
+      username: 'ada',
+      role: 'member',
+    } satisfies AuthUser;
+    const dto: UpdateAuctionDto = {
+      title: 'Updated camera',
+      description: 'Updated description',
+    };
+
+    it('should update an auction without bids and return its response DTO', async () => {
+      const auction = {
+        id: 'auction-id',
+        title: 'Vintage camera',
+        description: 'Original description',
+        seller: { username: user.username },
+      };
+      const updatedAuction = { ...auction, ...dto };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findBidsByAuctionId.mockResolvedValue([]);
+      auctionRepository.save.mockResolvedValue(updatedAuction);
+
+      const result = await service.update(auction.id, user, dto);
+
+      expect(auctionRepository.findOne).toHaveBeenCalledWith({
+        where: { id: auction.id },
+        relations: { seller: true },
+      });
+      expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auction.id);
+      expect(auctionRepository.merge).toHaveBeenCalledWith(auction, dto);
+      expect(auctionRepository.save).toHaveBeenCalledWith(auction);
+      expect(result).toBeInstanceOf(AuctionResponseDto);
+      expect(result).toMatchObject({
+        id: auction.id,
+        title: dto.title,
+        description: dto.description,
+        seller: user.username,
+      });
+    });
+
+    it('should reject updates by anyone other than the seller', async () => {
+      const auction = {
+        id: 'auction-id',
+        seller: { username: 'another-seller' },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await expect(service.update(auction.id, user, dto)).rejects.toThrow(
+        new ForbiddenException('Only the seller can update the auction.'),
+      );
+
+      expect(bidsService.findBidsByAuctionId).not.toHaveBeenCalled();
+      expect(auctionRepository.merge).not.toHaveBeenCalled();
+      expect(auctionRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should reject updates when the auction has bids', async () => {
+      const auction = {
+        id: 'auction-id',
+        seller: { username: user.username },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findBidsByAuctionId.mockResolvedValue([
+        { id: 'bid-id' } as BidResponseDto,
+      ]);
+
+      await expect(service.update(auction.id, user, dto)).rejects.toThrow(
+        new ConflictException('Cannot update an auction with existing bids.'),
+      );
+
+      expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auction.id);
+      expect(auctionRepository.merge).not.toHaveBeenCalled();
+      expect(auctionRepository.save).not.toHaveBeenCalled();
+    });
   });
 
   it('findBidsByAuctionId should return bids from the bids service', async () => {

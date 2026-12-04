@@ -1,4 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
@@ -13,6 +17,7 @@ import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthUser } from '../auth/auth.types.js';
 import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 describe('AuctionsService integration', () => {
   let moduleRef: TestingModule;
@@ -180,6 +185,117 @@ describe('AuctionsService integration', () => {
       description: payload.description,
       startingPriceInCents: payload.startingPriceInCents,
       seller: seller.username,
+    });
+  });
+
+  describe('update', () => {
+    const dto: UpdateAuctionDto = {
+      title: 'Updated camera',
+      description: 'Updated description',
+    };
+
+    it('should persist the updated auction details', async () => {
+      const seller = await usersService.create('update-seller', 'password-hash');
+      const payload: CreateAuctionInput = {
+        title: 'Vintage camera',
+        description: 'Original description',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      };
+      const createdAuction = await auctionsService.create(payload);
+      const user = {
+        id: seller.id,
+        username: seller.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      const result = await auctionsService.update(createdAuction.id, user, dto);
+      const persistedAuction = await auctionRepository.findOne({
+        where: { id: createdAuction.id },
+        relations: { seller: true },
+      });
+
+      expect(result).toBeInstanceOf(AuctionResponseDto);
+      expect(result).toMatchObject({
+        id: createdAuction.id,
+        title: dto.title,
+        description: dto.description,
+        seller: seller.username,
+      });
+      expect(persistedAuction).toMatchObject({
+        title: dto.title,
+        description: dto.description,
+        seller: { username: seller.username },
+      });
+    });
+
+    it('should not update an auction when the user is not its seller', async () => {
+      const seller = await usersService.create('owner', 'password-hash');
+      const otherUser = await usersService.create('other-user', 'password-hash');
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'Original description',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      });
+      const user = {
+        id: otherUser.id,
+        username: otherUser.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await expect(
+        auctionsService.update(createdAuction.id, user, dto),
+      ).rejects.toThrow(
+        new ForbiddenException('Only the seller can update the auction.'),
+      );
+
+      const persistedAuction = await auctionRepository.findOneByOrFail({
+        id: createdAuction.id,
+      });
+      expect(persistedAuction.title).toBe('Vintage camera');
+      expect(persistedAuction.description).toBe('Original description');
+    });
+
+    it('should not update an auction that already has bids', async () => {
+      const seller = await usersService.create('bid-owner', 'password-hash');
+      const bidder = await usersService.create('bidder', 'password-hash');
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'Original description',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      });
+      const persistedAuction = await auctionRepository.findOneByOrFail({
+        id: createdAuction.id,
+      });
+      await bidRepository.save(
+        bidRepository.create({
+          amountInCents: 6000,
+          auction: persistedAuction,
+          bidder,
+        }),
+      );
+      const user = {
+        id: seller.id,
+        username: seller.username,
+        role: 'member',
+      } satisfies AuthUser;
+
+      await expect(
+        auctionsService.update(createdAuction.id, user, dto),
+      ).rejects.toThrow(
+        new ConflictException('Cannot update an auction with existing bids.'),
+      );
+
+      const unchangedAuction = await auctionRepository.findOneByOrFail({
+        id: createdAuction.id,
+      });
+      expect(unchangedAuction.title).toBe('Vintage camera');
+      expect(unchangedAuction.description).toBe('Original description');
     });
   });
 
