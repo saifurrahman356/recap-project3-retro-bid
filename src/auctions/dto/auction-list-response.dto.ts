@@ -1,5 +1,4 @@
 import { Expose, Transform } from 'class-transformer';
-import { Auction } from '../entities/auction.entity.js';
 import type { AuctionStatus } from '../auctions.types.js';
 
 export class AuctionListResponseDto {
