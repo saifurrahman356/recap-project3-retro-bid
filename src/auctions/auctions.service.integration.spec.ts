@@ -115,6 +115,51 @@ describe('AuctionsService integration', () => {
     });
   });
 
+  it('findAll should filter by status and maximum current price, with status-specific ordering', async () => {
+    const seller = await usersService.create('filter-seller', 'password-hash');
+    const createAuction = (
+      title: string,
+      endsAt: Date,
+      currentPriceInCents: number,
+    ): CreateAuctionInput => ({
+      title,
+      description: `${title} description`,
+      startingPriceInCents: currentPriceInCents,
+      endsAt,
+      seller: seller.username,
+    });
+    const openLater = await auctionsService.create(
+      createAuction('Open later', new Date(Date.now() + 180_000), 4000),
+    );
+    const openSoon = await auctionsService.create(
+      createAuction('Open soon', new Date(Date.now() + 60_000), 5000),
+    );
+    await auctionsService.create(
+      createAuction('Open over limit', new Date(Date.now() + 120_000), 6000),
+    );
+    const closedOlder = await auctionsService.create(
+      createAuction('Closed older', new Date(Date.now() - 180_000), 4000),
+    );
+    const closedRecent = await auctionsService.create(
+      createAuction('Closed recent', new Date(Date.now() - 60_000), 5000),
+    );
+    await auctionsService.create(
+      createAuction('Closed over limit', new Date(Date.now() - 120_000), 6000),
+    );
+
+    const openAuctions = await auctionsService.findAll('open', 5000);
+    const closedAuctions = await auctionsService.findAll('closed', 5000);
+
+    expect(openAuctions.map(({ id }) => id)).toEqual([
+      openSoon.id,
+      openLater.id,
+    ]);
+    expect(closedAuctions.map(({ id }) => id)).toEqual([
+      closedRecent.id,
+      closedOlder.id,
+    ]);
+  });
+
   it('findById should return an auction by ID', async () => {
     const seller = await usersService.create('ada', 'password-hash');
     const payload: CreateAuctionInput = {

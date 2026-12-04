@@ -25,11 +25,36 @@ export class AuctionsService {
     private readonly userService: UsersService,
   ) {}
 
-  async findAll(): Promise<AuctionListResponseDto[]> {
-    const auctions = await this.auctionRepository.find({
-      relations: { seller: true },
-      order: { endsAt: 'ASC' },
-    });
+  async findAll(
+    status?: 'open' | 'closed',
+    maxPriceInCents?: number,
+  ): Promise<AuctionListResponseDto[]> {
+    const now = new Date();
+
+    const query = this.auctionRepository
+      .createQueryBuilder('auction')
+      .leftJoinAndSelect('auction.seller', 'seller');
+
+    if (maxPriceInCents !== undefined) {
+      query.andWhere('auction.currentPriceInCents <= :maxPriceInCents', {
+        maxPriceInCents,
+      });
+    }
+
+    if (status === 'open') {
+      query
+        .andWhere('auction.endsAt > :now', { now })
+        .orderBy('auction.endsAt', 'ASC');
+    } else if (status === 'closed') {
+      query
+        .andWhere('auction.endsAt <= :now', { now })
+        .orderBy('auction.endsAt', 'DESC');
+    } else {
+      query.orderBy('auction.endsAt', 'ASC');
+    }
+
+    const auctions = await query.getMany();
+
     return auctions.map((auction) => toDto(AuctionListResponseDto, auction));
   }
 
@@ -45,6 +70,7 @@ export class AuctionsService {
     const auction = this.auctionRepository.create({
       ...payload,
       seller: seller,
+      currentPriceInCents: payload.startingPriceInCents,
     });
 
     const savedAuction = await this.auctionRepository.save(auction);
@@ -59,6 +85,8 @@ export class AuctionsService {
     const auction = await this.findOneWithoutBidsOrThrow(auctionId);
     await this.validateBid(auction, user, amountInCents);
     const bidder = await this.userService.findOneOrThrow(user.username);
+    auction.currentPriceInCents = amountInCents;
+    await this.auctionRepository.save(auction);
     return this.bidService.placeBid({ amountInCents, auction, bidder });
   }
 

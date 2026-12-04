@@ -15,12 +15,23 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 
+const auctionQueryBuilder = {
+  leftJoinAndSelect: vi.fn().mockReturnThis(),
+  where: vi.fn().mockReturnThis(),
+  andWhere: vi.fn().mockReturnThis(),
+  orderBy: vi.fn().mockReturnThis(),
+  skip: vi.fn().mockReturnThis(),
+  take: vi.fn().mockReturnThis(),
+  getMany: vi.fn(),
+};
+
 const auctionRepository = {
   create: vi.fn(),
   save: vi.fn(),
+  createQueryBuilder: vi.fn(() => auctionQueryBuilder),
   find: vi.fn(),
   findOne: vi.fn(),
-} satisfies Partial<Repository<Auction>>;
+};
 
 const usersService = {
   findOneOrThrow: vi.fn(),
@@ -75,6 +86,7 @@ describe('AuctionsService', () => {
       ...auction,
       id: 'auction-id',
       createdAt: new Date('2029-12-01T00:00:00.000Z'),
+      currentPriceInCents: payload.startingPriceInCents,
     };
     usersService.findOneOrThrow.mockResolvedValue(seller);
     auctionRepository.create.mockReturnValue(auction);
@@ -86,6 +98,7 @@ describe('AuctionsService', () => {
     expect(auctionRepository.create).toHaveBeenCalledWith({
       ...payload,
       seller: seller,
+      currentPriceInCents: payload.startingPriceInCents,
     });
     expect(auctionRepository.save).toHaveBeenCalledWith(auction);
     expect(result).toBeInstanceOf(AuctionResponseDto);
@@ -94,6 +107,7 @@ describe('AuctionsService', () => {
       title: payload.title,
       description: payload.description,
       startingPriceInCents: payload.startingPriceInCents,
+      currentPriceInCents: payload.startingPriceInCents,
       seller: seller.username,
     });
     expect(result).not.toHaveProperty('user');
@@ -116,21 +130,72 @@ describe('AuctionsService', () => {
     expect(auctionRepository.save).not.toHaveBeenCalled();
   });
 
-  it('findAll should return all auctions', async () => {
-    const auctions = [
-      { id: 'auction-1', title: 'Auction 1', seller: { username: 'ada' } },
-      { id: 'auction-2', title: 'Auction 2', seller: { username: 'ada' } },
-    ];
-    auctionRepository.find.mockResolvedValue(auctions);
+  describe('findAll', () => {
+    it('should return all auctions ordered by end date when no filters are given', async () => {
+      const auctions = [
+        { id: 'auction-id', title: 'Camera', seller: { username: 'ada' } },
+      ];
+      auctionQueryBuilder.getMany.mockResolvedValue(auctions);
 
-    const result = await service.findAll();
+      const result = await service.findAll();
 
-    expect(auctionRepository.find).toHaveBeenCalledWith({
-      relations: { seller: true },
-      order: { endsAt: 'ASC' },
+      expect(auctionRepository.createQueryBuilder).toHaveBeenCalledWith(
+        'auction',
+      );
+      expect(auctionQueryBuilder.leftJoinAndSelect).toHaveBeenCalledWith(
+        'auction.seller',
+        'seller',
+      );
+      expect(auctionQueryBuilder.andWhere).not.toHaveBeenCalled();
+      expect(auctionQueryBuilder.orderBy).toHaveBeenCalledWith(
+        'auction.endsAt',
+        'ASC',
+      );
+      expect(result).toHaveLength(1);
+      expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
     });
-    expect(result).toHaveLength(2);
-    expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
+
+    it('should filter open auctions by current price and order by nearest end date', async () => {
+      auctionQueryBuilder.getMany.mockResolvedValue([]);
+
+      await service.findAll('open', 5000);
+
+      expect(auctionQueryBuilder.andWhere).toHaveBeenNthCalledWith(
+        1,
+        'auction.currentPriceInCents <= :maxPriceInCents',
+        { maxPriceInCents: 5000 },
+      );
+      expect(auctionQueryBuilder.andWhere).toHaveBeenNthCalledWith(
+        2,
+        'auction.endsAt > :now',
+        expect.objectContaining({ now: expect.any(Date) }),
+      );
+      expect(auctionQueryBuilder.orderBy).toHaveBeenCalledWith(
+        'auction.endsAt',
+        'ASC',
+      );
+    });
+
+    it('should filter closed auctions including a zero price limit and order by most recently ended', async () => {
+      auctionQueryBuilder.getMany.mockResolvedValue([]);
+
+      await service.findAll('closed', 0);
+
+      expect(auctionQueryBuilder.andWhere).toHaveBeenNthCalledWith(
+        1,
+        'auction.currentPriceInCents <= :maxPriceInCents',
+        { maxPriceInCents: 0 },
+      );
+      expect(auctionQueryBuilder.andWhere).toHaveBeenNthCalledWith(
+        2,
+        'auction.endsAt <= :now',
+        expect.objectContaining({ now: expect.any(Date) }),
+      );
+      expect(auctionQueryBuilder.orderBy).toHaveBeenCalledWith(
+        'auction.endsAt',
+        'DESC',
+      );
+    });
   });
 
   it('findById should return an auction by ID', async () => {
@@ -163,6 +228,7 @@ describe('AuctionsService', () => {
       title: 'Auction',
       seller: { username: 'ada' },
       bids: [{ amountInCents: 1000 }, { amountInCents: 2000 }],
+      currentPriceInCents: 2000,
     };
     auctionRepository.findOne.mockResolvedValue(auction);
     bidsService.findHighestBidAmount.mockResolvedValue(2000);
@@ -181,6 +247,7 @@ describe('AuctionsService', () => {
       title: 'Auction',
       startingPriceInCents: 500,
       seller: { username: 'ada' },
+      currentPriceInCents: 500,
       bids: [],
     };
     auctionRepository.findOne.mockResolvedValue(auction);
@@ -344,13 +411,4 @@ describe('AuctionsService', () => {
       },
     );
   });
-
-  describe('findAll', () => {
-    it('should return all auctions as AuctionListResponseDto', async () => {
-      const result = await service.findAll();
-      expect(result).toBeInstanceOf(Array);
-    });
-  });
-
-  
 });
