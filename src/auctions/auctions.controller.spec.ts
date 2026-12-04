@@ -7,6 +7,7 @@ import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionsController } from './auctions.controller.js';
 import { AuctionsService } from './auctions.service.js';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
+import { AuctionQueryDto } from '../common/dto/auction-query.dto.js';
 
 const auctionsService = {
   create: vi.fn(),
@@ -35,6 +36,36 @@ describe('AuctionsController', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('getAllAuctions', () => {
+    it('should pass status and maximum price filters to the service and return the result', async () => {
+      const query = {
+        status: 'open',
+        maxPriceInCents: 5000,
+        page: 2,
+        limit: 20,
+      } satisfies AuctionQueryDto;
+      const response = [{ id: 'auction-id', title: 'Camera' }];
+      auctionsService.findAll.mockResolvedValue(response);
+
+      const result = await controller.getAllAuctions(query);
+
+      expect(auctionsService.findAll).toHaveBeenCalledWith('open', 5000);
+      expect(result).toBe(response);
+    });
+
+    it('should pass undefined filters when the query does not include them', async () => {
+      const query = new AuctionQueryDto();
+      auctionsService.findAll.mockResolvedValue([]);
+
+      await controller.getAllAuctions(query);
+
+      expect(auctionsService.findAll).toHaveBeenCalledWith(
+        undefined,
+        undefined,
+      );
+    });
   });
 
   describe('createAuction', () => {
@@ -85,21 +116,6 @@ describe('AuctionsController', () => {
       auctionsService.create.mockRejectedValue(error);
 
       await expect(controller.createAuction(user, dto)).rejects.toBe(error);
-    });
-  });
-
-  describe('getAllAuctions', () => {
-    it('should call findAll on the service and return the result', async () => {
-      const response = [
-        { id: 'auction-1', title: 'Auction 1', seller: 'ada' },
-        { id: 'auction-2', title: 'Auction 2', seller: 'ada' },
-      ] as AuctionResponseDto[];
-      auctionsService.findAll.mockResolvedValue(response);
-
-      const result = await controller.getAllAuctions();
-
-      expect(auctionsService.findAll).toHaveBeenCalled();
-      expect(result).toBe(response);
     });
   });
 

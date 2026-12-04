@@ -5,7 +5,9 @@ import {
   Post,
   Body,
   Get,
+  Query,
 } from '@nestjs/common';
+import { AuctionQueryDto } from '../common/dto/auction-query.dto.js';
 
 import {
   ApiNotFoundResponse,
@@ -26,8 +28,9 @@ export class AuctionsController {
   @Get()
   @Public()
   @ApiOperation({ summary: 'Returns all auctions' })
-  getAllAuctions() {
-    return this.auctionsService.findAll();
+  getAllAuctions(@Query() query: AuctionQueryDto) {
+    const { status, maxPriceInCents, page, limit } = query;
+    return this.auctionsService.findAll(status, maxPriceInCents);
   }
 
   @Get('/:id')
