@@ -31,6 +31,21 @@ export class BidsService {
     return result?.highestBid ?? 0;
   }
 
+  async findHighestBid(auctionId: string): Promise<Bid | null> {
+    return this.bidRepository
+      .createQueryBuilder('bid')
+      .leftJoinAndSelect('bid.bidder', 'bidder')
+      .where('bid.auctionId = :auctionId', { auctionId })
+      .orderBy('bid.amountInCents', 'DESC')
+      .getOne();
+  }
+
+  async countBidsByAuctionId(auctionId: string): Promise<number> {
+    return this.bidRepository.count({
+      where: { auction: { id: auctionId } },
+    });
+  }
+
   async findBidsByAuctionId(auctionId: string): Promise<BidResponseDto[]> {
     const bids = await this.bidRepository.find({
       where: { auction: { id: auctionId } },

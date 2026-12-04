@@ -163,6 +163,68 @@ describe('BidsService integration', () => {
     ).resolves.toBe(0);
   });
 
+  it('should find the highest bid and count bids only for the requested auction', async () => {
+    const seller = await userRepository.save(
+      userRepository.create({
+        username: 'seller',
+        passwordHash: 'password-hash',
+      }),
+    );
+    const bidder = await userRepository.save(
+      userRepository.create({
+        username: 'bidder',
+        passwordHash: 'password-hash',
+      }),
+    );
+    const createAuction = (title: string) =>
+      auctionRepository.save(
+        auctionRepository.create({
+          title,
+          description: `${title} description`,
+          startingPriceInCents: 5000,
+          endsAt: new Date(Date.now() + 60_000),
+          seller,
+        }),
+      );
+    const auction1 = await createAuction('Camera');
+    const auction2 = await createAuction('Lens');
+    const auctionWithoutBids = await createAuction('Tripod');
+
+    await bidRepository.save([
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: auction1,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 7500,
+        auction: auction1,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 12000,
+        auction: auction2,
+        bidder,
+      }),
+    ]);
+
+    const highestBid = await bidsService.findHighestBid(auction1.id);
+
+    expect(highestBid).toMatchObject({
+      amountInCents: 7500,
+      bidder: { username: bidder.username },
+    });
+    await expect(bidsService.countBidsByAuctionId(auction1.id)).resolves.toBe(
+      2,
+    );
+    await expect(bidsService.countBidsByAuctionId(auction2.id)).resolves.toBe(
+      1,
+    );
+    await expect(
+      bidsService.countBidsByAuctionId(auctionWithoutBids.id),
+    ).resolves.toBe(0);
+  });
+
   it('should return bids for the given auction', async () => {
     const seller = await userRepository.save(
       userRepository.create({

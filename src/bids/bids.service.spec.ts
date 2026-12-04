@@ -8,6 +8,7 @@ const bidRepository = {
   create: vi.fn(),
   save: vi.fn(),
   createQueryBuilder: vi.fn(),
+  count: vi.fn(),
   find: vi.fn(),
 } satisfies Partial<Repository<Bid>>;
 
@@ -136,43 +137,116 @@ describe('BidsService', () => {
 
       await expect(service.findHighestBidAmount('auction-id')).resolves.toBe(0);
     });
+  });
 
-    it(`findBidsByAuctionId should return bids for the given auction`, async () => {
-      const bids = [
-        { amountInCents: 1000, bidder: { username: 'ada' } },
-        { amountInCents: 2000, bidder: { username: 'bob' } },
-      ] as Bid[];
+  describe('findHighestBid', () => {
+    it('should return the highest bid with its bidder for the requested auction', async () => {
+      const queryBuilder = {
+        leftJoinAndSelect: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockReturnThis(),
+        getOne: vi.fn().mockResolvedValue({
+          id: 'bid-id',
+          amountInCents: 7500,
+          bidder: { username: 'ada' },
+        }),
+      };
+      bidRepository.createQueryBuilder.mockReturnValue(
+        queryBuilder as unknown as ReturnType<
+          Repository<Bid>['createQueryBuilder']
+        >,
+      );
 
-      const expected = bids.map((bid) => ({
-        amountInCents: bid.amountInCents,
-        bidder: bid.bidder.username,
-      }));
+      const result = await service.findHighestBid('auction-id');
 
-      bidRepository.find.mockResolvedValue(bids);
-
-      const result = await service.findBidsByAuctionId('auction-id');
-
-      expect(bidRepository.find).toHaveBeenCalledWith({
-        where: { auction: { id: 'auction-id' } },
-        relations: { bidder: true },
-        order: { amountInCents: 'DESC' },
+      expect(bidRepository.createQueryBuilder).toHaveBeenCalledWith('bid');
+      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith(
+        'bid.bidder',
+        'bidder',
+      );
+      expect(queryBuilder.where).toHaveBeenCalledWith(
+        'bid.auctionId = :auctionId',
+        { auctionId: 'auction-id' },
+      );
+      expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+        'bid.amountInCents',
+        'DESC',
+      );
+      expect(queryBuilder.getOne).toHaveBeenCalledOnce();
+      expect(result).toMatchObject({
+        id: 'bid-id',
+        amountInCents: 7500,
+        bidder: { username: 'ada' },
       });
-
-      expect(result).toEqual(expected);
     });
 
-    it(`findBidsByAuctionId should return an empty array when there are no bids`, async () => {
-      bidRepository.find.mockResolvedValue([]);
+    it('should return null when the auction has no bids', async () => {
+      const queryBuilder = {
+        leftJoinAndSelect: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockReturnThis(),
+        getOne: vi.fn().mockResolvedValue(null),
+      };
+      bidRepository.createQueryBuilder.mockReturnValue(
+        queryBuilder as unknown as ReturnType<
+          Repository<Bid>['createQueryBuilder']
+        >,
+      );
 
-      const result = await service.findBidsByAuctionId('auction-id');
-
-      expect(bidRepository.find).toHaveBeenCalledWith({
-        where: { auction: { id: 'auction-id' } },
-        relations: { bidder: true },
-        order: { amountInCents: 'DESC' },
-      });
-
-      expect(result).toEqual([]);
+      await expect(
+        service.findHighestBid('auction-without-bids'),
+      ).resolves.toBe(null);
     });
+  });
+
+  describe('countBidsByAuctionId', () => {
+    it('should count bids for the requested auction', async () => {
+      bidRepository.count.mockResolvedValue(3);
+
+      const result = await service.countBidsByAuctionId('auction-id');
+
+      expect(bidRepository.count).toHaveBeenCalledWith({
+        where: { auction: { id: 'auction-id' } },
+      });
+      expect(result).toBe(3);
+    });
+  });
+
+  it(`findBidsByAuctionId should return bids for the given auction`, async () => {
+    const bids = [
+      { amountInCents: 1000, bidder: { username: 'ada' } },
+      { amountInCents: 2000, bidder: { username: 'bob' } },
+    ] as Bid[];
+
+    const expected = bids.map((bid) => ({
+      amountInCents: bid.amountInCents,
+      bidder: bid.bidder.username,
+    }));
+
+    bidRepository.find.mockResolvedValue(bids);
+
+    const result = await service.findBidsByAuctionId('auction-id');
+
+    expect(bidRepository.find).toHaveBeenCalledWith({
+      where: { auction: { id: 'auction-id' } },
+      relations: { bidder: true },
+      order: { amountInCents: 'DESC' },
+    });
+
+    expect(result).toEqual(expected);
+  });
+
+  it(`findBidsByAuctionId should return an empty array when there are no bids`, async () => {
+    bidRepository.find.mockResolvedValue([]);
+
+    const result = await service.findBidsByAuctionId('auction-id');
+
+    expect(bidRepository.find).toHaveBeenCalledWith({
+      where: { auction: { id: 'auction-id' } },
+      relations: { bidder: true },
+      order: { amountInCents: 'DESC' },
+    });
+
+    expect(result).toEqual([]);
   });
 });
