@@ -30,4 +30,13 @@ export class BidsService {
 
     return result?.highestBid ?? 0;
   }
+
+  async findBidsByAuctionId(auctionId: string): Promise<BidResponseDto[]> {
+    const bids = await this.bidRepository.find({
+      where: { auction: { id: auctionId } },
+      relations: { bidder: true },
+      order: { amountInCents: 'DESC' },
+    });
+    return bids.map((bid) => toDto(BidResponseDto, bid));
+  }
 }

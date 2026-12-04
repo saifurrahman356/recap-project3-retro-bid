@@ -30,18 +30,16 @@ describe('BidsService integration', () => {
     }).compile();
 
     bidsService = moduleRef.get<BidsService>(BidsService);
-    userRepository = moduleRef.get<Repository<User>>(
-      getRepositoryToken(User),
-      { strict: false },
-    );
+    userRepository = moduleRef.get<Repository<User>>(getRepositoryToken(User), {
+      strict: false,
+    });
     auctionRepository = moduleRef.get<Repository<Auction>>(
       getRepositoryToken(Auction),
       { strict: false },
     );
-    bidRepository = moduleRef.get<Repository<Bid>>(
-      getRepositoryToken(Bid),
-      { strict: false },
-    );
+    bidRepository = moduleRef.get<Repository<Bid>>(getRepositoryToken(Bid), {
+      strict: false,
+    });
   });
 
   afterEach(async () => {
@@ -144,12 +142,12 @@ describe('BidsService integration', () => {
       }),
     ]);
 
-    await expect(
-      bidsService.findHighestBidAmount(auction1.id),
-    ).resolves.toBe(7500);
-    await expect(
-      bidsService.findHighestBidAmount(auction2.id),
-    ).resolves.toBe(12000);
+    await expect(bidsService.findHighestBidAmount(auction1.id)).resolves.toBe(
+      7500,
+    );
+    await expect(bidsService.findHighestBidAmount(auction2.id)).resolves.toBe(
+      12000,
+    );
 
     const auctionWithoutBids = await auctionRepository.save(
       auctionRepository.create({
@@ -163,5 +161,61 @@ describe('BidsService integration', () => {
     await expect(
       bidsService.findHighestBidAmount(auctionWithoutBids.id),
     ).resolves.toBe(0);
+  });
+
+  it('should return bids for the given auction', async () => {
+    const seller = await userRepository.save(
+      userRepository.create({
+        username: 'seller',
+        passwordHash: 'password-hash',
+      }),
+    );
+    const bidder = await userRepository.save(
+      userRepository.create({
+        username: 'bidder',
+        passwordHash: 'password-hash',
+      }),
+    );
+    const auction = await auctionRepository.save(
+      auctionRepository.create({
+        title: 'Camera',
+        description: 'Vintage camera',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller,
+      }),
+    );
+
+    const bid1 = await bidRepository.save(
+      bidRepository.create({
+        amountInCents: 1000,
+        auction,
+        bidder,
+      }),
+    );
+    const bid2 = await bidRepository.save(
+      bidRepository.create({
+        amountInCents: 2000,
+        auction,
+        bidder,
+      }),
+    );
+
+    const result = await bidsService.findBidsByAuctionId(auction.id);
+
+    expect(result).toEqual([
+      {
+        id: bid2.id,
+        amountInCents: bid2.amountInCents,
+        bidder: bidder.username,
+        createdAt: bid2.createdAt,
+      },
+      {
+        id: bid1.id,
+        amountInCents: bid1.amountInCents,
+        bidder: bidder.username,
+        createdAt: bid1.createdAt,
+      },
+    ]);
   });
 });
