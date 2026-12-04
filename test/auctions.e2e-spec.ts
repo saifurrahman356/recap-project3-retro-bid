@@ -405,4 +405,13 @@ describe('AuctionsController (e2e)', () => {
       bidder: 'bidder',
     });
   });
+
+  it(`my-bbid returns all bids for the authenticated user`, async () => {
+    const response = await request(app.getHttpServer())
+      .get('/auctions/my-bids')
+      .set('Authorization', `Bearer ${bidderToken}`)
+      .expect(200);
+
+    expect(response.body).toBeInstanceOf(Array);
+  });
 });
