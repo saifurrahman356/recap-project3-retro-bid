@@ -185,6 +185,8 @@ describe('AuctionsService integration', () => {
       description: payload.description,
       startingPriceInCents: payload.startingPriceInCents,
       seller: seller.username,
+      bidCount: 0,
+      winner: null,
     });
   });
 
@@ -195,7 +197,10 @@ describe('AuctionsService integration', () => {
     };
 
     it('should persist the updated auction details', async () => {
-      const seller = await usersService.create('update-seller', 'password-hash');
+      const seller = await usersService.create(
+        'update-seller',
+        'password-hash',
+      );
       const payload: CreateAuctionInput = {
         title: 'Vintage camera',
         description: 'Original description',
@@ -232,7 +237,10 @@ describe('AuctionsService integration', () => {
 
     it('should not update an auction when the user is not its seller', async () => {
       const seller = await usersService.create('owner', 'password-hash');
-      const otherUser = await usersService.create('other-user', 'password-hash');
+      const otherUser = await usersService.create(
+        'other-user',
+        'password-hash',
+      );
       const createdAuction = await auctionsService.create({
         title: 'Vintage camera',
         description: 'Original description',
@@ -335,7 +343,10 @@ describe('AuctionsService integration', () => {
 
   describe('delete', () => {
     it('should delete the auction from the database', async () => {
-      const seller = await usersService.create('delete-seller', 'password-hash');
+      const seller = await usersService.create(
+        'delete-seller',
+        'password-hash',
+      );
       const createdAuction = await auctionsService.create({
         title: 'Vintage camera',
         description: 'A camera in good condition',
@@ -417,7 +428,10 @@ describe('AuctionsService integration', () => {
     });
 
     it('should not delete an auction that has bids', async () => {
-      const seller = await usersService.create('delete-bid-owner', 'password-hash');
+      const seller = await usersService.create(
+        'delete-bid-owner',
+        'password-hash',
+      );
       const bidder = await usersService.create(
         'delete-bidder',
         'password-hash',

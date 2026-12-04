@@ -7,6 +7,6 @@ export class AuctionResponseDto extends AuctionListResponseDto {
   bidCount: number;
 
   @Expose()
-  @Transform(({ obj }) => obj.highestBidEntity?.bidder?.username ?? null)
+  @Transform(({ obj }) => obj.winnerBid?.bidder?.username ?? null)
   winner: string;
 }

@@ -61,8 +61,7 @@ export class AuctionsService {
 
   async findById(id: string): Promise<AuctionResponseDto> {
     const auction = await this.findOneWithoutBidsOrThrow(id);
-    const highestBid = await this.bidService.findHighestBidAmount(auction.id);
-    return toDto(AuctionResponseDto, { ...auction, highestBid });
+    return await this.mapAuctionWithBidDetails(auction);
   }
 
   async create(payload: CreateAuctionInput): Promise<AuctionResponseDto> {
@@ -75,7 +74,7 @@ export class AuctionsService {
     });
 
     const savedAuction = await this.auctionRepository.save(auction);
-    return toDto(AuctionResponseDto, savedAuction);
+    return await this.mapAuctionWithBidDetails(savedAuction);
   }
 
   async update(
@@ -86,7 +85,7 @@ export class AuctionsService {
     const auction = await this.validateAuctionUpdate(id, user);
     this.auctionRepository.merge(auction, dto);
     const updatedAuction = await this.auctionRepository.save(auction);
-    return toDto(AuctionResponseDto, updatedAuction);
+    return await this.mapAuctionWithBidDetails(updatedAuction);
   }
 
   async delete(id: string, user: AuthUser): Promise<void> {
@@ -175,5 +174,23 @@ export class AuctionsService {
       );
     }
     return auction;
+  }
+
+  private async mapAuctionWithBidDetails(
+    auction: Auction,
+  ): Promise<AuctionResponseDto> {
+    let winnerBid = null;
+    const highestBid = await this.bidService.findHighestBidAmount(auction.id);
+    if (auction.endsAt <= new Date()) {
+      winnerBid = await this.bidService.findHighestBid(auction.id);
+    }
+
+    const bidCount = await this.bidService.countBidsByAuctionId(auction.id);
+    return toDto(AuctionResponseDto, {
+      ...auction,
+      highestBid,
+      winnerBid,
+      bidCount,
+    });
   }
 }

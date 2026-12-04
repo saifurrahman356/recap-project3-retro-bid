@@ -43,6 +43,8 @@ const bidsService = {
   placeBid: vi.fn(),
   findHighestBidAmount: vi.fn(),
   findBidsByAuctionId: vi.fn(),
+  countBidsByAuctionId: vi.fn(),
+  findHighestBid: vi.fn(),
 } satisfies Partial<BidsService>;
 
 describe('AuctionsService', () => {
@@ -200,75 +202,106 @@ describe('AuctionsService', () => {
     });
   });
 
-  it('findById should return an auction by ID', async () => {
-    const auction = {
-      id: 'auction-id',
-      title: 'Auction',
-      seller: { username: 'ada' },
-    };
-    auctionRepository.findOne.mockResolvedValue(auction);
+  describe('findById', () => {
+    it('findById should return an auction by ID', async () => {
+      const auction = {
+        id: 'auction-id',
+        title: 'Auction',
+        seller: { username: 'ada' },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
 
-    const result = await service.findById('auction-id');
+      const result = await service.findById('auction-id');
 
-    expect(auctionRepository.findOne).toHaveBeenCalledWith({
-      where: { id: 'auction-id' },
-      relations: { seller: true },
+      expect(auctionRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'auction-id' },
+        relations: { seller: true },
+      });
+      expect(result).toBeInstanceOf(AuctionResponseDto);
+      expect(result).toMatchObject({
+        id: 'auction-id',
+        title: 'Auction',
+        seller: 'ada',
+        currentPriceInCents: undefined,
+        bidCount: 0,
+      });
     });
-    expect(result).toBeInstanceOf(AuctionResponseDto);
-    expect(result).toMatchObject({
-      id: 'auction-id',
-      title: 'Auction',
-      seller: 'ada',
-      currentPriceInCents: undefined,
-      bidCount: 0,
+
+    it(`findById should return bidCount and currentPriceInCents`, async () => {
+      const auction = {
+        id: 'auction-id',
+        title: 'Auction',
+        seller: { username: 'ada' },
+        bids: [{ amountInCents: 1000 }, { amountInCents: 2000 }],
+        currentPriceInCents: 2000,
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findHighestBidAmount.mockResolvedValue(2000);
+      bidsService.countBidsByAuctionId.mockResolvedValue(2);
+
+      const result = await service.findById('auction-id');
+
+      expect(result).toMatchObject({
+        bidCount: 2,
+        currentPriceInCents: 2000,
+        winner: null,
+      });
     });
-  });
 
-  it(`findById should return bidCount and currentPriceInCents`, async () => {
-    const auction = {
-      id: 'auction-id',
-      title: 'Auction',
-      seller: { username: 'ada' },
-      bids: [{ amountInCents: 1000 }, { amountInCents: 2000 }],
-      currentPriceInCents: 2000,
-    };
-    auctionRepository.findOne.mockResolvedValue(auction);
-    bidsService.findHighestBidAmount.mockResolvedValue(2000);
+    it(`findById should return startingPriceInCents as currentPriceInCents if there are no bids`, async () => {
+      const auction = {
+        id: 'auction-id',
+        title: 'Auction',
+        startingPriceInCents: 500,
+        seller: { username: 'ada' },
+        currentPriceInCents: 500,
+        bids: [],
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findHighestBidAmount.mockResolvedValue(undefined);
+      bidsService.countBidsByAuctionId.mockResolvedValue(0);
 
-    const result = await service.findById('auction-id');
+      const result = await service.findById('auction-id');
 
-    expect(result).toMatchObject({
-      bidCount: 2,
-      currentPriceInCents: 2000,
+      expect(result).toMatchObject({
+        bidCount: 0,
+        currentPriceInCents: 500,
+      });
     });
-  });
 
-  it(`findById should return startingPriceInCents as currentPriceInCents if there are no bids`, async () => {
-    const auction = {
-      id: 'auction-id',
-      title: 'Auction',
-      startingPriceInCents: 500,
-      seller: { username: 'ada' },
-      currentPriceInCents: 500,
-      bids: [],
-    };
-    auctionRepository.findOne.mockResolvedValue(auction);
-    bidsService.findHighestBidAmount.mockResolvedValue(undefined);
+    it('findById should throw an error if auction is not found', async () => {
+      auctionRepository.findOne.mockResolvedValue(null);
 
-    const result = await service.findById('auction-id');
-
-    expect(result).toMatchObject({
-      bidCount: 0,
-      currentPriceInCents: 500,
+      await expect(service.findById('non-existent-id')).rejects.toThrow(
+        'Auction with the given ID non-existent-id not found',
+      );
     });
-  });
 
-  it('findById should throw an error if auction is not found', async () => {
-    auctionRepository.findOne.mockResolvedValue(null);
+    it('findById should return winner if auction has ended and there is a highest bid', async () => {
+      const auction = {
+        id: 'auction-id',
+        title: 'Auction',
+        seller: { username: 'ada' },
+        bids: [{ amountInCents: 1000 }, { amountInCents: 2000 }],
+        currentPriceInCents: 2000,
+        endsAt: new Date(Date.now() - 60_000),
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+      bidsService.findHighestBidAmount.mockResolvedValue(2000);
+      bidsService.findHighestBid.mockResolvedValue({
+        amountInCents: 2000,
+        bidder: { username: 'ada' },
+      });
+      bidsService.countBidsByAuctionId.mockResolvedValue(2);
 
-    await expect(service.findById('non-existent-id')).rejects.toThrow(
-      'Auction with the given ID non-existent-id not found',
-    );
+      const result = await service.findById('auction-id');
+
+      expect(result).toMatchObject({
+        bidCount: 2,
+        currentPriceInCents: 2000,
+        winner: 'ada',
+      });
+    });
   });
 
   describe('update', () => {
