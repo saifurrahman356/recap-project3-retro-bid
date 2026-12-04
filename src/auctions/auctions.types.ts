@@ -6,3 +6,10 @@ export type CreateAuctionInput = Pick<
 > & {
   seller: string;
 };
+
+export const AuctionStatus = {
+  OPEN: 'open',
+  CLOSED: 'closed',
+} as const;
+
+export type AuctionStatus = (typeof AuctionStatus)[keyof typeof AuctionStatus];
