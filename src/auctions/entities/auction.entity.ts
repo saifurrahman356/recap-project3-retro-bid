@@ -25,6 +25,9 @@ export class Auction {
   @Column()
   startingPriceInCents: number;
 
+  @Column()
+  currentPriceInCents: number = 0;
+
   @CreateDateColumn()
   createdAt: Date;
 
