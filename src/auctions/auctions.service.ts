@@ -12,10 +12,12 @@ import { BidsService } from '../bids/bids.service.js';
 import { Auction } from './entities/auction.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { toDto } from '../common/utils/transform.util.js';
-import { CreateAuctionInput } from './auctions.types.js';
+import { AuthUserBidStatus, CreateAuctionInput } from './auctions.types.js';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { AuthUser } from '../auth/auth.types.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
+import { Bid } from '../bids/entities/bid.entity.js';
+import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
 
 @Injectable()
 export class AuctionsService {
@@ -121,6 +123,67 @@ export class AuctionsService {
       throw new NotFoundException(`Auction with the given ID ${id} not found`);
     }
     return auction;
+  }
+
+  async findByBidder(userId: string): Promise<AuthUserAuctionResponseDto[]> {
+    const raw = await this.auctionRepository
+      .createQueryBuilder('auction')
+      .innerJoin('auction.bids', 'userBid', 'userBid.bidderId = :userId', {
+        userId,
+      })
+      .select('auction.id', 'id')
+      .addSelect('auction.title', 'title')
+      .addSelect('auction.endsAt', 'endsAt')
+      .addSelect(
+        (subQuery) =>
+          subQuery
+            .select('MAX(bid.amountInCents)')
+            .from(Bid, 'bid')
+            .where('bid.auctionId = auction.id'),
+        'highestBid',
+      )
+      .addSelect(
+        (subQuery) =>
+          subQuery
+            .select('MAX(myBid.amountInCents)')
+            .from(Bid, 'myBid')
+            .where('myBid.auctionId = auction.id')
+            .andWhere('myBid.bidderId = :userId'),
+        'userHighestBid',
+      )
+      .distinct(true)
+      .getRawMany();
+
+    const auctionDtos: AuthUserAuctionResponseDto[] = [];
+    const now = new Date();
+    for (const auction of raw) {
+      console.log({
+        endsAt: auction.endsAt,
+        parsedEndsAt: new Date(auction.endsAt),
+        now,
+      });
+      const highestBid = Number(auction.highestBid);
+      const userHighestBid = Number(auction.userHighestBid);
+      const isFinished = new Date(auction.endsAt) <= now;
+
+      const status: AuthUserBidStatus = isFinished
+        ? userHighestBid >= highestBid
+          ? 'won'
+          : 'lost'
+        : userHighestBid >= highestBid
+          ? 'leading'
+          : 'outbid';
+
+      auctionDtos.push(
+        toDto(AuthUserAuctionResponseDto, {
+          ...auction,
+          userHighestBid: auction.userHighestBid,
+          status: status,
+        }),
+      );
+    }
+    console.log({ auctionDtos });
+    return auctionDtos;
   }
 
   private async validateBid(

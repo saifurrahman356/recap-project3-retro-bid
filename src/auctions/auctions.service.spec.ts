@@ -14,15 +14,21 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
+import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
 
 const auctionQueryBuilder = {
+  innerJoin: vi.fn().mockReturnThis(),
   leftJoinAndSelect: vi.fn().mockReturnThis(),
+  select: vi.fn().mockReturnThis(),
+  addSelect: vi.fn().mockReturnThis(),
   where: vi.fn().mockReturnThis(),
   andWhere: vi.fn().mockReturnThis(),
   orderBy: vi.fn().mockReturnThis(),
+  distinct: vi.fn().mockReturnThis(),
   skip: vi.fn().mockReturnThis(),
   take: vi.fn().mockReturnThis(),
   getMany: vi.fn(),
+  getRawMany: vi.fn(),
 };
 
 const auctionRepository = {
@@ -198,6 +204,92 @@ describe('AuctionsService', () => {
       expect(auctionQueryBuilder.orderBy).toHaveBeenCalledWith(
         'auction.endsAt',
         'DESC',
+      );
+    });
+  });
+
+  describe('findByBidder', () => {
+    it("should return the bidder's auctions with status based on their highest bid", async () => {
+      auctionQueryBuilder.getRawMany.mockResolvedValue([
+        {
+          id: 'leading-id',
+          title: 'Leading auction',
+          endsAt: '2099-01-01T00:00:00.000Z',
+          highestBid: 6000,
+          userHighestBid: 6000,
+        },
+        {
+          id: 'outbid-id',
+          title: 'Outbid auction',
+          endsAt: '2099-01-01T00:00:00.000Z',
+          highestBid: 8000,
+          userHighestBid: 6000,
+        },
+        {
+          id: 'won-id',
+          title: 'Won auction',
+          endsAt: '2000-01-01T00:00:00.000Z',
+          highestBid: 6000,
+          userHighestBid: 6000,
+        },
+        {
+          id: 'lost-id',
+          title: 'Lost auction',
+          endsAt: '2000-01-01T00:00:00.000Z',
+          highestBid: 8000,
+          userHighestBid: 6000,
+        },
+      ]);
+
+      const result = await service.findByBidder('user-id');
+
+      expect(auctionRepository.createQueryBuilder).toHaveBeenCalledWith(
+        'auction',
+      );
+      expect(auctionQueryBuilder.innerJoin).toHaveBeenCalledWith(
+        'auction.bids',
+        'userBid',
+        'userBid.bidderId = :userId',
+        { userId: 'user-id' },
+      );
+      expect(auctionQueryBuilder.select).toHaveBeenCalledWith(
+        'auction.id',
+        'id',
+      );
+      expect(auctionQueryBuilder.addSelect).toHaveBeenCalledWith(
+        'auction.title',
+        'title',
+      );
+      expect(auctionQueryBuilder.addSelect).toHaveBeenCalledWith(
+        'auction.endsAt',
+        'endsAt',
+      );
+      expect(auctionQueryBuilder.addSelect).toHaveBeenCalledWith(
+        expect.any(Function),
+        'highestBid',
+      );
+      expect(auctionQueryBuilder.addSelect).toHaveBeenCalledWith(
+        expect.any(Function),
+        'userHighestBid',
+      );
+      expect(auctionQueryBuilder.distinct).toHaveBeenCalledOnce();
+      expect(auctionQueryBuilder.getRawMany).toHaveBeenCalledOnce();
+      expect(
+        result.every((item) => item instanceof AuthUserAuctionResponseDto),
+      ).toBe(true);
+      expect(result).toMatchObject([
+        { id: 'leading-id', userHighestBid: 6000, status: 'leading' },
+        { id: 'outbid-id', userHighestBid: 6000, status: 'outbid' },
+        { id: 'won-id', userHighestBid: 6000, status: 'won' },
+        { id: 'lost-id', userHighestBid: 6000, status: 'lost' },
+      ]);
+    });
+
+    it('should return an empty array when the bidder has no auctions', async () => {
+      auctionQueryBuilder.getRawMany.mockResolvedValue([]);
+
+      await expect(service.findByBidder('user-without-bids')).resolves.toEqual(
+        [],
       );
     });
   });

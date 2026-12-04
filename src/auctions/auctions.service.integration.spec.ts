@@ -18,6 +18,7 @@ import { UsersService } from '../users/users.service.js';
 import { AuthUser } from '../auth/auth.types.js';
 import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
+import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
 
 describe('AuctionsService integration', () => {
   let moduleRef: TestingModule;
@@ -188,6 +189,144 @@ describe('AuctionsService integration', () => {
       bidCount: 0,
       winner: null,
     });
+  });
+
+  it('findByBidder should return the users auctions with correct highest bids and statuses', async () => {
+    const seller = await usersService.create(
+      'bid-status-seller',
+      'password-hash',
+    );
+
+    const bidder = await usersService.create(
+      'bid-status-user',
+      'password-hash',
+    );
+
+    const otherBidder = await usersService.create(
+      'bid-status-other',
+      'password-hash',
+    );
+
+    const createAuction = (title: string, endsAt: Date) =>
+      auctionRepository.save(
+        auctionRepository.create({
+          title,
+          description: `${title} description`,
+          startingPriceInCents: 5000,
+          endsAt,
+          seller,
+        }),
+      );
+
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const leadingAuction = await createAuction('Leading', future);
+    const outbidAuction = await createAuction('Outbid', future);
+    const wonAuction = await createAuction('Won', past);
+    const lostAuction = await createAuction('Lost', past);
+    const otherUserAuction = await createAuction('Other user only', future);
+
+    await bidRepository.save([
+      // Leading: user's highest bid is 7000
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: leadingAuction,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 7000,
+        auction: leadingAuction,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 6500,
+        auction: leadingAuction,
+        bidder: otherBidder,
+      }),
+
+      // Outbid: user's highest bid is 6000, overall highest is 8000
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: outbidAuction,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 8000,
+        auction: outbidAuction,
+        bidder: otherBidder,
+      }),
+
+      // Won: auction ended and user has the highest bid
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: wonAuction,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 5000,
+        auction: wonAuction,
+        bidder: otherBidder,
+      }),
+
+      // Lost: auction ended and another user has the highest bid
+      bidRepository.create({
+        amountInCents: 6000,
+        auction: lostAuction,
+        bidder,
+      }),
+      bidRepository.create({
+        amountInCents: 8000,
+        auction: lostAuction,
+        bidder: otherBidder,
+      }),
+
+      // This auction should not be returned
+      bidRepository.create({
+        amountInCents: 9000,
+        auction: otherUserAuction,
+        bidder: otherBidder,
+      }),
+    ]);
+
+    const result = await auctionsService.findByBidder(bidder.id);
+
+    expect(result).toHaveLength(4);
+
+    expect(
+      result.every((item) => item instanceof AuthUserAuctionResponseDto),
+    ).toBe(true);
+
+    expect(result).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: leadingAuction.id,
+          title: 'Leading',
+          userHighestBid: 7000,
+          status: 'leading',
+        }),
+        expect.objectContaining({
+          id: outbidAuction.id,
+          title: 'Outbid',
+          userHighestBid: 6000,
+          status: 'outbid',
+        }),
+        expect.objectContaining({
+          id: wonAuction.id,
+          title: 'Won',
+          userHighestBid: 6000,
+          status: 'won',
+        }),
+        expect.objectContaining({
+          id: lostAuction.id,
+          title: 'Lost',
+          userHighestBid: 6000,
+          status: 'lost',
+        }),
+      ]),
+    );
+
+    expect(result.some((item) => item.id === otherUserAuction.id)).toBe(false);
   });
 
   describe('update', () => {

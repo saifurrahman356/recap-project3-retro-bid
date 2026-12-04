@@ -13,3 +13,13 @@ export const AuctionStatus = {
 } as const;
 
 export type AuctionStatus = (typeof AuctionStatus)[keyof typeof AuctionStatus];
+
+export const AuthUserBidStatus = {
+  LEADING: 'leading',
+  OUTBID: 'outbid',
+  WON: 'won',
+  LOST: 'lost',
+} as const;
+
+export type AuthUserBidStatus =
+  (typeof AuthUserBidStatus)[keyof typeof AuthUserBidStatus];
