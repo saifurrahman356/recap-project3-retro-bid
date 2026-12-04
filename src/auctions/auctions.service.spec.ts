@@ -321,7 +321,9 @@ describe('AuctionsService', () => {
       auctionRepository.findOne.mockResolvedValue(auction);
 
       await expect(service.update(auction.id, user, dto)).rejects.toThrow(
-        new ForbiddenException('Only the seller can update the auction.'),
+        new ForbiddenException(
+          'Only the seller is allowed to perform this action on the auction.',
+        ),
       );
 
       expect(bidsService.findBidsByAuctionId).not.toHaveBeenCalled();
@@ -339,7 +341,7 @@ describe('AuctionsService', () => {
 
       await expect(service.update(auction.id, user, dto)).rejects.toThrow(
         new ConflictException(
-          'Cannot update an auction that has already ended.',
+          'Cannot perform this action on an auction that has already ended.',
         ),
       );
 
@@ -360,7 +362,9 @@ describe('AuctionsService', () => {
       ]);
 
       await expect(service.update(auction.id, user, dto)).rejects.toThrow(
-        new ConflictException('Cannot update an auction with existing bids.'),
+        new ConflictException(
+          'Cannot perform this action on an auction with existing bids.',
+        ),
       );
 
       expect(bidsService.findBidsByAuctionId).toHaveBeenCalledWith(auction.id);
