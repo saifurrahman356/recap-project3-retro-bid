@@ -92,6 +92,15 @@ describe('AuctionsController (e2e)', () => {
     });
   });
 
+  it(`retrieves all auctions with filters`, async () => {
+    const response = await request(app.getHttpServer())
+      .get('/auctions?status=open&maxPriceInCents=5000')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(response.body).toBeInstanceOf(Array);
+  });
+
   it(`retrieves an auction by ID, 404 if not found`, async () => {
     await request(app.getHttpServer())
       .get('/auctions/' + crypto.randomUUID())
