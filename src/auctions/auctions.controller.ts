@@ -51,6 +51,14 @@ export class AuctionsController {
     });
   }
 
+  @Get('/:id/bids')
+  @Public()
+  @ApiOperation({ summary: 'Returns all bids for an auction' })
+  @ApiNotFoundResponse({ description: 'Auction not found' })
+  getBids(@Param('id', ParseUUIDPipe) auctionId: string) {
+    return this.auctionsService.findBidsByAuctionId(auctionId);
+  }
+
   @Post(`/:id/bids`)
   @ApiOperation({ summary: 'Places a bid on an auction' })
   @ApiNotFoundResponse({ description: 'Auction not found' })

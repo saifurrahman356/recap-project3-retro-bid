@@ -6,11 +6,13 @@ import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionsController } from './auctions.controller.js';
 import { AuctionsService } from './auctions.service.js';
+import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 
 const auctionsService = {
   create: vi.fn(),
   findAll: vi.fn(),
   findById: vi.fn(),
+  findBidsByAuctionId: vi.fn(),
   placeBid: vi.fn(),
 } satisfies Partial<AuctionsService>;
 
@@ -113,6 +115,28 @@ describe('AuctionsController', () => {
       const result = await controller.getAuctionById('auction-id');
 
       expect(auctionsService.findById).toHaveBeenCalledWith('auction-id');
+      expect(result).toBe(response);
+    });
+  });
+
+  describe('getBids', () => {
+    it('should call findBidsByAuctionId on the service and return the result', async () => {
+      const auctionId = 'auction-id';
+      const response = [
+        {
+          id: 'bid-id',
+          amountInCents: 6000,
+          bidder: 'bob',
+          createdAt: new Date('2029-12-01T00:00:00.000Z'),
+        },
+      ] satisfies BidResponseDto[];
+      auctionsService.findBidsByAuctionId.mockResolvedValue(response);
+
+      const result = await controller.getBids(auctionId);
+
+      expect(auctionsService.findBidsByAuctionId).toHaveBeenCalledWith(
+        auctionId,
+      );
       expect(result).toBe(response);
     });
   });
