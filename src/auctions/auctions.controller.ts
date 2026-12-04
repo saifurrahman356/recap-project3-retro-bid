@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../decorators/current-user.decorator.js';
 import { type AuthUser } from '../auth/auth.types.js';
+import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionsService } from './auctions.service.js';
 import { Public } from '../decorators/public.decorator.js';
@@ -34,6 +35,15 @@ export class AuctionsController {
   getAllAuctions(@Query() query: AuctionQueryDto) {
     const { status, maxPriceInCents, page, limit } = query;
     return this.auctionsService.findAll(status, maxPriceInCents);
+  }
+
+  @Get('/my-bids')
+  @ApiOperation({ summary: 'Returns all auctions the current user has bid on' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  async findMyBids(
+    @CurrentUser() user: AuthUser,
+  ): Promise<AuthUserAuctionResponseDto[]> {
+    return this.auctionsService.findByBidder(user.id);
   }
 
   @Get('/:id')

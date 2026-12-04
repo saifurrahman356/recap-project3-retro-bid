@@ -9,10 +9,12 @@ import { AuctionsController } from './auctions.controller.js';
 import { AuctionsService } from './auctions.service.js';
 import { BidResponseDto } from '../bids/dto/bid-response.dto.js';
 import { AuctionQueryDto } from '../common/dto/auction-query.dto.js';
+import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
 
 const auctionsService = {
   create: vi.fn(),
   findAll: vi.fn(),
+  findByBidder: vi.fn(),
   findById: vi.fn(),
   update: vi.fn(),
   delete: vi.fn(),
@@ -39,6 +41,30 @@ describe('AuctionsController', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('findMyBids', () => {
+    it('should pass the authenticated user ID to the service and return its result', async () => {
+      const user: AuthUser = {
+        id: 'user-id',
+        username: 'ada',
+        role: 'member',
+      };
+      const response = [
+        {
+          id: 'auction-id',
+          title: 'Vintage camera',
+          userHighestBid: 6000,
+          status: 'leading',
+        },
+      ] satisfies AuthUserAuctionResponseDto[];
+      auctionsService.findByBidder.mockResolvedValue(response);
+
+      const result = await controller.findMyBids(user);
+
+      expect(auctionsService.findByBidder).toHaveBeenCalledWith(user.id);
+      expect(result).toBe(response);
+    });
   });
 
   describe('getAllAuctions', () => {
