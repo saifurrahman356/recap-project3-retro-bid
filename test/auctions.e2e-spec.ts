@@ -33,16 +33,7 @@ describe('AuctionsController (e2e)', () => {
   });
 
   it('creates an auction for the authenticated seller', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/auctions')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        title: 'Vintage camera',
-        description: 'A camera in good condition',
-        startingPriceInCents: 5000,
-        endsAt: new Date(Date.now() + 60_000).toISOString(),
-      })
-      .expect(201);
+    const response = await createAnAuction(app, token);
 
     expect(response.body).toMatchObject({
       title: 'Vintage camera',
@@ -66,16 +57,7 @@ describe('AuctionsController (e2e)', () => {
   });
 
   it('retrieves all auctions', async () => {
-    await request(app.getHttpServer())
-      .post('/auctions')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        title: 'Vintage camera',
-        description: 'A camera in good condition',
-        startingPriceInCents: 5000,
-        endsAt: new Date(Date.now() + 60_000).toISOString(),
-      })
-      .expect(201);
+    await createAnAuction(app, token, 5000);
 
     const response = await request(app.getHttpServer())
       .get('/auctions')
@@ -123,16 +105,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`deletes an auction, 403 if user is not the seller`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, token, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -150,16 +123,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`deletes an auction, 409 if auction has bids`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, token, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -178,16 +142,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`deletes an auction, 200 if successful`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, token, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -210,16 +165,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`updates an auction, 200 if successful`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, token, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -233,16 +179,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`updates an auction, 403 if not the owner`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, token, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -258,16 +195,7 @@ describe('AuctionsController (e2e)', () => {
 
   describe('Bids', () => {
     it(`pleace a bid on an auction`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, token, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -286,16 +214,9 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`returns 409 when bid lower than the minimum bid amount, succeeded when meets minimum`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${adaToken}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, adaToken, 5000);
+
+      console.log(auctionResponse.body.currentPriceInCents);
 
       const auctionId = auctionResponse.body.id;
 
@@ -317,16 +238,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`returns 409 if bid amount is less than current highest bid`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${adaToken}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, adaToken, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -348,16 +260,7 @@ describe('AuctionsController (e2e)', () => {
     });
 
     it(`returns 403 when bid own auction`, async () => {
-      const auctionResponse = await request(app.getHttpServer())
-        .post('/auctions')
-        .set('Authorization', `Bearer ${adaToken}`)
-        .send({
-          title: 'Vintage camera',
-          description: 'A camera in good condition',
-          startingPriceInCents: 5000,
-          endsAt: new Date(Date.now() + 60_000).toISOString(),
-        })
-        .expect(201);
+      const auctionResponse = await createAnAuction(app, adaToken, 5000);
 
       const auctionId = auctionResponse.body.id;
 
@@ -372,16 +275,7 @@ describe('AuctionsController (e2e)', () => {
   });
 
   it(`returns all bids for an auction`, async () => {
-    const auctionResponse = await request(app.getHttpServer())
-      .post('/auctions')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        title: 'Vintage camera',
-        description: 'A camera in good condition',
-        startingPriceInCents: 5000,
-        endsAt: new Date(Date.now() + 60_000).toISOString(),
-      })
-      .expect(201);
+    const auctionResponse = await createAnAuction(app, token, 5000);
 
     const auctionId = auctionResponse.body.id;
 
@@ -414,4 +308,50 @@ describe('AuctionsController (e2e)', () => {
 
     expect(response.body).toBeInstanceOf(Array);
   });
+
+  it('should accept only one of two concurrent bids with the same amount', async () => {
+    const auction = await createAnAuction(app, token, 5000);
+
+    const responses = await Promise.all([
+      request(app.getHttpServer())
+        .post(`/auctions/${auction.body.id}/bids`)
+        .set('Authorization', `Bearer ${bobToken}`)
+        .send({ amountInCents: 6000 }),
+
+      request(app.getHttpServer())
+        .post(`/auctions/${auction.body.id}/bids`)
+        .set('Authorization', `Bearer ${eveToken}`)
+        .send({ amountInCents: 6000 }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      201, 409,
+    ]);
+
+    const bids = await request(app.getHttpServer())
+      .get(`/auctions/${auction.body.id}/bids`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+      .then((res) => res.body);
+
+    expect(bids).toHaveLength(1);
+    expect(bids[0].amountInCents).toBe(6000);
+  });
 });
+
+async function createAnAuction(
+  app: INestApplication<App>,
+  token: string,
+  startingPriceInCents: number = 5000,
+) {
+  return await request(app.getHttpServer())
+    .post('/auctions')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      title: 'Vintage camera',
+      description: 'A camera in good condition',
+      startingPriceInCents: 5000,
+      endsAt: new Date(Date.now() + 60000).toISOString(),
+    })
+    .expect(201);
+}

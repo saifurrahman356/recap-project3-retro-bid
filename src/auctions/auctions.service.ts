@@ -72,7 +72,6 @@ export class AuctionsService {
     const auction = this.auctionRepository.create({
       ...payload,
       seller: seller,
-      currentPriceInCents: payload.startingPriceInCents,
     });
 
     const savedAuction = await this.auctionRepository.save(auction);
@@ -103,7 +102,25 @@ export class AuctionsService {
     const auction = await this.findOneWithoutBidsOrThrow(auctionId);
     await this.validateBid(auction, user, amountInCents);
     const bidder = await this.userService.findOneOrThrow(user.username);
-    auction.currentPriceInCents = amountInCents;
+
+    const result = await this.auctionRepository
+      .createQueryBuilder()
+      .update(Auction)
+      .set({ currentPriceInCents: amountInCents })
+      .where('id = :auctionId', { auctionId })
+      .andWhere('endsAt > :now', { now: new Date() })
+      .andWhere(
+        '((currentPriceInCents IS NULL AND startingPriceInCents <= :amountInCents) OR currentPriceInCents < :amountInCents)',
+        { amountInCents },
+      )
+      .execute();
+
+    if (result.affected === 0) {
+      throw new ConflictException(
+        'Bid could not be placed. It may be lower than the current highest bid or the auction has ended.',
+      );
+    }
+
     await this.auctionRepository.save(auction);
     return this.bidService.placeBid({ amountInCents, auction, bidder });
   }
