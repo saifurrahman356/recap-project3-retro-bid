@@ -48,7 +48,7 @@ describe('AuctionsController', () => {
       const user: AuthUser = {
         id: 'user-id',
         username: 'ada',
-        role: 'member',
+        role: 'user',
       };
       const response = [
         {
@@ -102,7 +102,7 @@ describe('AuctionsController', () => {
       const user: AuthUser = {
         id: 'seller-id',
         username: 'ada',
-        role: 'member',
+        role: 'user',
       };
       const dto: CreateAuctionDto = {
         title: 'Vintage camera',
@@ -133,7 +133,7 @@ describe('AuctionsController', () => {
       const user: AuthUser = {
         id: 'seller-id',
         username: 'ada',
-        role: 'member',
+        role: 'user',
       };
       const dto: CreateAuctionDto = {
         title: 'Vintage camera',
@@ -169,7 +169,7 @@ describe('AuctionsController', () => {
       const user: AuthUser = {
         id: 'seller-id',
         username: 'ada',
-        role: 'member',
+        role: 'user',
       };
       const auctionId = 'auction-id';
       const dto: UpdateAuctionDto = {
@@ -196,7 +196,7 @@ describe('AuctionsController', () => {
       const user: AuthUser = {
         id: 'seller-id',
         username: 'ada',
-        role: 'member',
+        role: 'user',
       };
       const auctionId = 'auction-id';
       auctionsService.delete.mockResolvedValue(undefined);
@@ -234,7 +234,7 @@ describe('AuctionsController', () => {
       const user: AuthUser = {
         id: 'user-id',
         username: 'ada',
-        role: 'member',
+        role: 'user',
       };
       const auctionId = 'auction-id';
       const amountInCents = 1000;

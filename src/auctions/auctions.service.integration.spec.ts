@@ -6,7 +6,6 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
-import { BidsService } from '../bids/bids.service.js';
 
 import { AuctionsModule } from './auctions.module.js';
 import { AuctionsService } from './auctions.service.js';
@@ -377,7 +376,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: seller.id,
         username: seller.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       const result = await auctionsService.update(createdAuction.id, user, dto);
@@ -416,7 +415,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: otherUser.id,
         username: otherUser.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await expect(
@@ -446,7 +445,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: seller.id,
         username: seller.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await expect(
@@ -487,7 +486,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: seller.id,
         username: seller.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await expect(
@@ -522,7 +521,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: seller.id,
         username: seller.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await auctionsService.delete(createdAuction.id, user);
@@ -548,7 +547,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: otherUser.id,
         username: otherUser.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await expect(
@@ -576,7 +575,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: seller.id,
         username: seller.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await expect(
@@ -621,7 +620,7 @@ describe('AuctionsService integration', () => {
       const user = {
         id: seller.id,
         username: seller.username,
-        role: 'member',
+        role: 'user',
       } satisfies AuthUser;
 
       await expect(
@@ -706,7 +705,7 @@ describe('AuctionsService integration', () => {
     const authUser = {
       id: bidder.id,
       username: bidder.username,
-      role: 'member',
+      role: 'user',
     } satisfies AuthUser;
     const amountInCents = 6000;
 

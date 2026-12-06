@@ -402,7 +402,7 @@ describe('AuctionsService', () => {
     const user = {
       id: 'seller-id',
       username: 'ada',
-      role: 'member',
+      role: 'user',
     } satisfies AuthUser;
     const dto: UpdateAuctionDto = {
       title: 'Updated camera',
@@ -505,7 +505,7 @@ describe('AuctionsService', () => {
     const user = {
       id: 'seller-id',
       username: 'ada',
-      role: 'member',
+      role: 'user',
     } satisfies AuthUser;
 
     it('should remove the auction after validating it can be changed', async () => {
@@ -625,7 +625,7 @@ describe('AuctionsService', () => {
     const user = {
       id: 'user-id',
       username: 'ada1',
-      role: 'member',
+      role: 'user',
     } satisfies AuthUser;
     const amountInCents = 1000;
 
@@ -647,7 +647,7 @@ describe('AuctionsService', () => {
     const user = {
       id: 'user-id',
       username: 'bob',
-      role: 'member',
+      role: 'user',
     } satisfies AuthUser;
     const futureDate = new Date(Date.now() + 60_000);
 
