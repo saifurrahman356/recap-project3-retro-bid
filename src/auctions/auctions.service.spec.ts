@@ -30,6 +30,7 @@ const auctionQueryBuilder = {
   skip: vi.fn().mockReturnThis(),
   take: vi.fn().mockReturnThis(),
   getMany: vi.fn(),
+  getManyAndCount: vi.fn(),
   getRawMany: vi.fn(),
   execute: vi.fn(),
 };
@@ -147,9 +148,9 @@ describe('AuctionsService', () => {
       const auctions = [
         { id: 'auction-id', title: 'Camera', seller: { username: 'ada' } },
       ];
-      auctionQueryBuilder.getMany.mockResolvedValue(auctions);
+      auctionQueryBuilder.getManyAndCount.mockResolvedValue([auctions, 1]);
 
-      const result = await service.findAll();
+      const [result, total] = await service.findAll();
 
       expect(auctionRepository.createQueryBuilder).toHaveBeenCalledWith(
         'auction',
@@ -165,10 +166,11 @@ describe('AuctionsService', () => {
       );
       expect(result).toHaveLength(1);
       expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
+      expect(total).toBe(1);
     });
 
     it('should filter open auctions by current price and order by nearest end date', async () => {
-      auctionQueryBuilder.getMany.mockResolvedValue([]);
+      auctionQueryBuilder.getManyAndCount.mockResolvedValue([[], 0]);
 
       await service.findAll('open', 5000);
 
@@ -189,7 +191,7 @@ describe('AuctionsService', () => {
     });
 
     it('should filter closed auctions including a zero price limit and order by most recently ended', async () => {
-      auctionQueryBuilder.getMany.mockResolvedValue([]);
+      auctionQueryBuilder.getManyAndCount.mockResolvedValue([[], 0]);
 
       await service.findAll('closed', 0);
 

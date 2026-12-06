@@ -5,7 +5,6 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
-import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BidsService } from '../bids/bids.service.js';
@@ -31,7 +30,9 @@ export class AuctionsService {
   async findAll(
     status?: 'open' | 'closed',
     maxPriceInCents?: number,
-  ): Promise<AuctionListResponseDto[]> {
+    page?: number,
+    limit?: number,
+  ): Promise<[AuctionResponseDto[], number]> {
     const now = new Date();
 
     const query = this.auctionRepository
@@ -56,11 +57,16 @@ export class AuctionsService {
       query.orderBy('auction.endsAt', 'ASC');
     }
 
-    const auctions = await query.getMany();
+    if (page !== undefined && limit !== undefined) {
+      query.skip((page - 1) * limit).take(limit);
+    }
 
-    console.log('auctions', auctions);
+    const [auctions, total] = await query.getManyAndCount();
 
-    return auctions.map((auction) => toDto(AuctionListResponseDto, auction));
+    return [
+      auctions.map((auction) => toDto(AuctionResponseDto, auction)),
+      total,
+    ];
   }
 
   async findById(id: string): Promise<AuctionResponseDto> {

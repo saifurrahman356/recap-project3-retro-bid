@@ -32,9 +32,19 @@ export class AuctionsController {
   @Get()
   @Public()
   @ApiOperation({ summary: 'Returns all auctions' })
-  getAllAuctions(@Query() query: AuctionQueryDto) {
+  async getAllAuctions(@Query() query: AuctionQueryDto) {
     const { status, maxPriceInCents, page, limit } = query;
-    return this.auctionsService.findAll(status, maxPriceInCents);
+    const [auctions, total] = await this.auctionsService.findAll(
+      status,
+      maxPriceInCents,
+      page,
+      limit,
+    );
+
+    return {
+      data: auctions,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   @Get('/my-bids')

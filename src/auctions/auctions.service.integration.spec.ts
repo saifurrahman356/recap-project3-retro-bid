@@ -109,9 +109,10 @@ describe('AuctionsService integration', () => {
     };
     await auctionsService.create(payload);
 
-    const result = await auctionsService.findAll();
+    const [result, total] = await auctionsService.findAll();
 
     expect(result).toHaveLength(1);
+    expect(total).toBe(1);
     expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
     expect(result[0]).toMatchObject({
       title: payload.title,
@@ -178,8 +179,8 @@ describe('AuctionsService integration', () => {
       { currentPriceInCents: 6000 },
     );
 
-    const openAuctions = await auctionsService.findAll('open', 5000);
-    const closedAuctions = await auctionsService.findAll('closed', 5000);
+    const [openAuctions] = await auctionsService.findAll('open', 5000);
+    const [closedAuctions] = await auctionsService.findAll('closed', 5000);
 
     expect(openAuctions.map(({ id }) => id)).toEqual([
       openSoon.id,

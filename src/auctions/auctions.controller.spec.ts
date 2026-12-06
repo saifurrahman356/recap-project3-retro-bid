@@ -68,31 +68,41 @@ describe('AuctionsController', () => {
   });
 
   describe('getAllAuctions', () => {
-    it('should pass status and maximum price filters to the service and return the result', async () => {
+    it('should pass filters and pagination to the service and return the paginated result', async () => {
       const query = {
         status: 'open',
         maxPriceInCents: 5000,
         page: 2,
         limit: 20,
       } satisfies AuctionQueryDto;
-      const response = [{ id: 'auction-id', title: 'Camera' }];
-      auctionsService.findAll.mockResolvedValue(response);
+      const auctions = [{ id: 'auction-id', title: 'Camera' }];
+      auctionsService.findAll.mockResolvedValue([auctions, 21]);
 
       const result = await controller.getAllAuctions(query);
 
-      expect(auctionsService.findAll).toHaveBeenCalledWith('open', 5000);
-      expect(result).toBe(response);
+      expect(auctionsService.findAll).toHaveBeenCalledWith(
+        'open',
+        5000,
+        2,
+        20,
+      );
+      expect(result).toEqual({
+        data: auctions,
+        meta: { total: 21, page: 2, limit: 20, totalPages: 2 },
+      });
     });
 
-    it('should pass undefined filters when the query does not include them', async () => {
+    it('should pass default pagination and undefined filters to the service', async () => {
       const query = new AuctionQueryDto();
-      auctionsService.findAll.mockResolvedValue([]);
+      auctionsService.findAll.mockResolvedValue([[], 0]);
 
       await controller.getAllAuctions(query);
 
       expect(auctionsService.findAll).toHaveBeenCalledWith(
         undefined,
         undefined,
+        1,
+        10,
       );
     });
   });

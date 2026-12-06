@@ -58,31 +58,94 @@ describe('AuctionsController (e2e)', () => {
       .expect(401);
   });
 
-  it('retrieves all auctions', async () => {
-    await createAnAuction(app, token, 5000);
+  describe('listing auctions', () => {
+    it('returns default pagination metadata for public requests', async () => {
+      for (let index = 0; index < 12; index++) {
+        await createAnAuction(app, token, 5000);
+      }
 
-    const response = await request(app.getHttpServer())
-      .get('/auctions')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
+      const response = await request(app.getHttpServer())
+        .get('/auctions')
+        .expect(200);
 
-    expect(response.body).toBeInstanceOf(Array);
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0]).toMatchObject({
-      title: 'Vintage camera',
-      description: 'A camera in good condition',
-      startingPriceInCents: 5000,
-      seller: 'Adam',
+      expect(response.body.data).toHaveLength(10);
+      expect(response.body.meta).toEqual({
+        total: 12,
+        page: 1,
+        limit: 10,
+        totalPages: 2,
+      });
     });
-  });
 
-  it(`retrieves all auctions with filters`, async () => {
-    const response = await request(app.getHttpServer())
-      .get('/auctions?status=open&maxPriceInCents=5000')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
+    it('returns the requested page and limit in metadata', async () => {
+      for (let index = 0; index < 12; index++) {
+        await createAnAuction(app, token, 5000);
+      }
 
-    expect(response.body).toBeInstanceOf(Array);
+      const response = await request(app.getHttpServer())
+        .get('/auctions?page=2&limit=5')
+        .expect(200);
+
+      expect(response.body.data).toHaveLength(5);
+      expect(response.body.meta).toEqual({
+        total: 12,
+        page: 2,
+        limit: 5,
+        totalPages: 3,
+      });
+    });
+
+    it('filters auctions by status and maximum current price', async () => {
+      await createAnAuction(app, token, 3000);
+      await createAnAuction(app, token, 4000);
+      const highAuction = await createAnAuction(app, token, 6000);
+      await request(app.getHttpServer())
+        .post(`/auctions/${highAuction.body.id}/bids`)
+        .set('Authorization', `Bearer ${bidderToken}`)
+        .send({ amountInCents: 6000 })
+        .expect(201);
+
+      const response = await request(app.getHttpServer())
+        .get('/auctions?status=open&maxPriceInCents=4000')
+        .expect(200);
+
+      expect(response.body.data).toHaveLength(2);
+      expect(response.body.data.map((auction: { startingPriceInCents: number }) =>
+        auction.startingPriceInCents,
+      )).toEqual(expect.arrayContaining([3000, 4000]));
+      expect(response.body.meta).toMatchObject({
+        total: 2,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+      });
+    });
+
+    it('returns an empty page with correct metadata when page is out of range', async () => {
+      await createAnAuction(app, token);
+
+      const response = await request(app.getHttpServer())
+        .get('/auctions?page=3&limit=10')
+        .expect(200);
+
+      expect(response.body.data).toEqual([]);
+      expect(response.body.meta).toEqual({
+        total: 1,
+        page: 3,
+        limit: 10,
+        totalPages: 1,
+      });
+    });
+
+    it.each([
+      ['page=0&limit=10', 'page'],
+      ['page=1&limit=101', 'limit'],
+      ['page=invalid&limit=10', 'page'],
+    ])('rejects invalid pagination query %s', async (query) => {
+      await request(app.getHttpServer())
+        .get(`/auctions?${query}`)
+        .expect(400);
+    });
   });
 
   it(`retrieves an auction by ID, 404 if not found`, async () => {
@@ -373,7 +436,7 @@ async function createAnAuction(
     .send({
       title: 'Vintage camera',
       description: 'A camera in good condition',
-      startingPriceInCents: 5000,
+      startingPriceInCents,
       endsAt: new Date(Date.now() + 60000).toISOString(),
     })
     .expect(201);
