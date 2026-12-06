@@ -12,6 +12,7 @@ describe('AuctionsController (e2e)', () => {
   let adaToken: string;
   let bobToken: string;
   let eveToken: string;
+  let adminToken: string;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -26,6 +27,7 @@ describe('AuctionsController (e2e)', () => {
     adaToken = await signUp(app, 'ada');
     bobToken = await signUp(app, 'bob');
     eveToken = await signUp(app, 'eve');
+    adminToken = await signUp(app, 'admin', 'admin');
   });
 
   afterEach(async () => {
@@ -150,6 +152,27 @@ describe('AuctionsController (e2e)', () => {
         .delete(`/auctions/${auctionId}`)
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
+    });
+
+    it(`allows an admin to delete another user's auction with bids`, async () => {
+      const auctionResponse = await createAnAuction(app, token, 5000);
+      const auctionId = auctionResponse.body.id;
+
+      await request(app.getHttpServer())
+        .post(`/auctions/${auctionId}/bids`)
+        .set('Authorization', `Bearer ${bidderToken}`)
+        .send({ amountInCents: 6000 })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .delete(`/auctions/${auctionId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .get(`/auctions/${auctionId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(404);
     });
   });
 

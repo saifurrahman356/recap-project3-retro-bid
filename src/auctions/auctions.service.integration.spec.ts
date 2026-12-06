@@ -506,6 +506,50 @@ describe('AuctionsService integration', () => {
   });
 
   describe('delete', () => {
+    it('should allow an admin to delete another seller auction even with bids', async () => {
+      const seller = await usersService.create(
+        'admin-delete-owner',
+        'password-hash',
+      );
+      const bidder = await usersService.create(
+        'admin-delete-bidder',
+        'password-hash',
+      );
+      const admin = await usersService.create(
+        'admin-delete-user',
+        'password-hash',
+      );
+      await usersService.setRole(admin.username, 'admin');
+      const createdAuction = await auctionsService.create({
+        title: 'Vintage camera',
+        description: 'A camera in good condition',
+        startingPriceInCents: 5000,
+        endsAt: new Date(Date.now() + 60_000),
+        seller: seller.username,
+      });
+      const persistedAuction = await auctionRepository.findOneByOrFail({
+        id: createdAuction.id,
+      });
+      await bidRepository.save(
+        bidRepository.create({
+          amountInCents: 6000,
+          auction: persistedAuction,
+          bidder,
+        }),
+      );
+      const adminUser = {
+        id: admin.id,
+        username: admin.username,
+        role: 'admin',
+      } satisfies AuthUser;
+
+      await auctionsService.delete(createdAuction.id, adminUser);
+
+      await expect(
+        auctionRepository.findOneBy({ id: createdAuction.id }),
+      ).resolves.toBeNull();
+    });
+
     it('should delete the auction from the database', async () => {
       const seller = await usersService.create(
         'delete-seller',

@@ -508,6 +508,29 @@ describe('AuctionsService', () => {
       role: 'user',
     } satisfies AuthUser;
 
+    it('should allow an admin to remove an auction without seller or auction-state validation', async () => {
+      const admin = {
+        id: 'admin-id',
+        username: 'admin',
+        role: 'admin',
+      } satisfies AuthUser;
+      const auction = {
+        id: 'auction-id',
+        endsAt: new Date(Date.now() - 60_000),
+        seller: { username: 'another-seller' },
+      };
+      auctionRepository.findOne.mockResolvedValue(auction);
+
+      await service.delete(auction.id, admin);
+
+      expect(auctionRepository.findOne).toHaveBeenCalledWith({
+        where: { id: auction.id },
+        relations: { seller: true },
+      });
+      expect(bidsService.findBidsByAuctionId).not.toHaveBeenCalled();
+      expect(auctionRepository.remove).toHaveBeenCalledWith(auction);
+    });
+
     it('should remove the auction after validating it can be changed', async () => {
       const auction = {
         id: 'auction-id',

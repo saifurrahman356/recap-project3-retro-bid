@@ -92,7 +92,12 @@ export class AuctionsService {
   }
 
   async delete(id: string, user: AuthUser): Promise<void> {
-    const auction = await this.validateAuctionUpdate(id, user);
+    let auction: Auction;
+    if (user.role !== 'admin') {
+      auction = await this.validateAuctionUpdate(id, user);
+    } else {
+      auction = await this.findOneWithoutBidsOrThrow(id);
+    }
     await this.auctionRepository.remove(auction);
   }
 
