@@ -13,6 +13,8 @@ import { AuctionQueryDto } from '../common/dto/auction-query.dto.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 import {
+  ApiConflictResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
   ApiUnauthorizedResponse,
@@ -50,6 +52,7 @@ export class AuctionsController {
   @Get('/my-bids')
   @ApiOperation({ summary: 'Returns all auctions the current user has bid on' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiNotFoundResponse({ description: 'User not found' })
   async findMyBids(
     @CurrentUser() user: AuthUser,
   ): Promise<AuthUserAuctionResponseDto[]> {
@@ -84,6 +87,7 @@ export class AuctionsController {
   })
   @ApiNotFoundResponse({ description: 'Auction not found' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   updateAuction(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -96,6 +100,7 @@ export class AuctionsController {
   @ApiOperation({ summary: 'Deletes an auction by ID' })
   @ApiNotFoundResponse({ description: 'Auction not found' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   deleteAuction(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -115,6 +120,7 @@ export class AuctionsController {
   @ApiOperation({ summary: 'Places a bid on an auction' })
   @ApiNotFoundResponse({ description: 'Auction not found' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiConflictResponse({ description: 'Conflict' })
   placeBid(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) auctionId: string,

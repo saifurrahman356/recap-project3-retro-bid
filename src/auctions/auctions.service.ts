@@ -189,11 +189,6 @@ export class AuctionsService {
     const auctionDtos: AuthUserAuctionResponseDto[] = [];
     const now = new Date();
     for (const auction of raw) {
-      console.log({
-        endsAt: auction.endsAt,
-        parsedEndsAt: new Date(auction.endsAt),
-        now,
-      });
       const highestBid = Number(auction.highestBid);
       const userHighestBid = Number(auction.userHighestBid);
       const isFinished = new Date(auction.endsAt) <= now;
