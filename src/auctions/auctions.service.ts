@@ -44,7 +44,6 @@ export class AuctionsService {
         maxPriceInCents,
       });
     }
-
     if (status === 'open') {
       query
         .andWhere('auction.endsAt > :now', { now })
@@ -56,6 +55,8 @@ export class AuctionsService {
     } else {
       query.orderBy('auction.endsAt', 'ASC');
     }
+
+    query.addOrderBy('auction.id', 'ASC');
 
     if (page !== undefined && limit !== undefined) {
       query.skip((page - 1) * limit).take(limit);

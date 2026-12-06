@@ -29,6 +29,7 @@ const auctionQueryBuilder = {
   distinct: vi.fn().mockReturnThis(),
   skip: vi.fn().mockReturnThis(),
   take: vi.fn().mockReturnThis(),
+  addOrderBy: vi.fn().mockReturnThis(),
   getMany: vi.fn(),
   getManyAndCount: vi.fn(),
   getRawMany: vi.fn(),
