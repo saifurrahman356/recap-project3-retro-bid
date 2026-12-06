@@ -8,7 +8,7 @@ import { Role, User } from '../src/users/entities/user.entity.js';
 export async function signUp(
   app: INestApplication<App>,
   username = 'Adam',
-  role: Role = 'member',
+  role: Role = 'user',
 ): Promise<string> {
   const password = 'correct horse battery staple';
   await request(app.getHttpServer())
@@ -16,7 +16,7 @@ export async function signUp(
     .send({ username, password: password })
     .expect(201);
 
-  if (role !== 'member') {
+  if (role !== 'user') {
     const users = app.get<Repository<User>>(getRepositoryToken(User));
     await users.update({ username }, { role });
   }
