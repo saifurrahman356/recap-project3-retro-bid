@@ -6,6 +6,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
+import { BidsService } from '../bids/bids.service.js';
 
 import { AuctionsModule } from './auctions.module.js';
 import { AuctionsService } from './auctions.service.js';
@@ -140,7 +141,7 @@ describe('AuctionsService integration', () => {
     const openSoon = await auctionsService.create(
       createAuction('Open soon', new Date(Date.now() + 60_000), 5000),
     );
-    await auctionsService.create(
+    const openOverLimit = await auctionsService.create(
       createAuction('Open over limit', new Date(Date.now() + 120_000), 6000),
     );
     const closedOlder = await auctionsService.create(
@@ -149,8 +150,33 @@ describe('AuctionsService integration', () => {
     const closedRecent = await auctionsService.create(
       createAuction('Closed recent', new Date(Date.now() - 60_000), 5000),
     );
-    await auctionsService.create(
+    const closedOverLimit = await auctionsService.create(
       createAuction('Closed over limit', new Date(Date.now() - 120_000), 6000),
+    );
+
+    await auctionRepository.update(
+      { id: openLater.id },
+      { currentPriceInCents: 4000 },
+    );
+    await auctionRepository.update(
+      { id: openSoon.id },
+      { currentPriceInCents: 5000 },
+    );
+    await auctionRepository.update(
+      { id: openOverLimit.id },
+      { currentPriceInCents: 6000 },
+    );
+    await auctionRepository.update(
+      { id: closedOlder.id },
+      { currentPriceInCents: 4000 },
+    );
+    await auctionRepository.update(
+      { id: closedRecent.id },
+      { currentPriceInCents: 5000 },
+    );
+    await auctionRepository.update(
+      { id: closedOverLimit.id },
+      { currentPriceInCents: 6000 },
     );
 
     const openAuctions = await auctionsService.findAll('open', 5000);
