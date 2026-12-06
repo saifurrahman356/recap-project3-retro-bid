@@ -17,6 +17,8 @@ import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
 
 const auctionQueryBuilder = {
+  update: vi.fn().mockReturnThis(),
+  set: vi.fn().mockReturnThis(),
   innerJoin: vi.fn().mockReturnThis(),
   leftJoinAndSelect: vi.fn().mockReturnThis(),
   select: vi.fn().mockReturnThis(),
@@ -29,6 +31,7 @@ const auctionQueryBuilder = {
   take: vi.fn().mockReturnThis(),
   getMany: vi.fn(),
   getRawMany: vi.fn(),
+  execute: vi.fn(),
 };
 
 const auctionRepository = {
@@ -108,7 +111,6 @@ describe('AuctionsService', () => {
     expect(auctionRepository.create).toHaveBeenCalledWith({
       ...payload,
       seller: seller,
-      currentPriceInCents: payload.startingPriceInCents,
     });
     expect(auctionRepository.save).toHaveBeenCalledWith(auction);
     expect(result).toBeInstanceOf(AuctionResponseDto);
@@ -616,6 +618,8 @@ describe('AuctionsService', () => {
     auctionRepository.findOne.mockResolvedValue(auction);
     usersService.findOneOrThrow.mockResolvedValue(bidder);
     bidsService.findHighestBidAmount.mockResolvedValue(0);
+    auctionQueryBuilder.execute.mockResolvedValue({ affected: 1 });
+    auctionRepository.save.mockResolvedValue(auction);
 
     const auctionId = 'auction-id';
     const user = {
