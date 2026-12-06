@@ -126,15 +126,15 @@ describe('UsersService', () => {
     it('should update and return the user role', async () => {
       const user = {
         username: 'ada',
-        role: 'member',
+        role: 'user',
       } as User;
 
       users.findOneBy.mockResolvedValue(user);
       users.save.mockImplementation(async (entity) => entity);
 
-      const result = await service.setRole('ada', 'member');
+      const result = await service.setRole('ada', 'user');
 
-      expect(result.role).toBe('member');
+      expect(result.role).toBe('user');
       expect(users.findOneBy).toHaveBeenCalledWith({
         username: 'ada',
       });
@@ -144,7 +144,7 @@ describe('UsersService', () => {
     it('should throw NotFoundException when user does not exist', async () => {
       users.findOneBy.mockResolvedValue(null);
 
-      await expect(service.setRole('unknown', 'member')).rejects.toThrow(
+      await expect(service.setRole('unknown', 'user')).rejects.toThrow(
         new NotFoundException('User with username unknown not found'),
       );
 

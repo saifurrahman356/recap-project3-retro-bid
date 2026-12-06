@@ -10,7 +10,7 @@ import {
 import { Auction } from '../../auctions/entities/auction.entity.js';
 import { Bid } from '../../bids/entities/bid.entity.js';
 
-export type Role = 'member' | 'moderator';
+export type Role = 'user' | 'admin';
 
 @Entity('users')
 export class User {
@@ -23,7 +23,7 @@ export class User {
   @Column()
   passwordHash: string;
 
-  @Column({ type: 'text', default: 'member' })
+  @Column({ type: 'text', default: 'user' })
   role: Role;
 
   @OneToMany(() => Auction, (auction) => auction.seller)
