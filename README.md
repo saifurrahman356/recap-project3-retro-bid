@@ -1,132 +1,469 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Retro Bid
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Retro Bid is a REST API for a retro-style online auction marketplace. Users can register and log in, create and manage auctions, place bids, track auctions they have bid on, and maintain a personal watchlist.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+The backend is built with **NestJS**, **TypeORM**, **SQLite (`better-sqlite3`)**, and **TypeScript**. It uses JWT bearer authentication and exposes an OpenAPI/Swagger interface during development.
 
-## Description
+> This repository contains the backend API. No frontend application is included.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Contents
 
-## Project setup
+- [Features](#features)
+- [Technology stack and dependencies](#technology-stack-and-dependencies)
+- [Prerequisites](#prerequisites)
+- [Installation and setup](#installation-and-setup)
+- [Running the application](#running-the-application)
+- [API documentation](#api-documentation)
+- [API design](#api-design)
+- [Architecture](#architecture)
+- [Domain model](#domain-model)
+- [Design concept](#design-concept)
+- [Testing](#testing)
+- [Database migrations](#database-migrations)
+- [Known implementation considerations](#known-implementation-considerations)
 
-```bash
-$ npm install
-```
+## Features
 
-## Compile and run the project
+- User registration and login.
+- Password hashing with Argon2.
+- JWT-based authentication.
+- Role-aware authorization (`user` and `admin`).
+- Public auction browsing with status and maximum-price filters.
+- Pagination with deterministic sorting.
+- Auction creation, update, and deletion.
+- Bid placement and bid history per auction.
+- Highest-bid and winner information for auction details.
+- A personal view of auctions the current user has bid on, including whether the user is leading, outbid, won, or lost.
+- Personal watchlists.
+- Request validation and DTO-based response serialization.
+- Swagger/OpenAPI documentation.
+- Unit and integration/end-to-end tests with Vitest.
 
-```bash
-# development
-$ npm run start
+## Technology stack and dependencies
 
-# watch mode
-$ npm run start:dev
+### Runtime dependencies
 
-# production mode
-$ npm run start:prod
-```
+| Dependency | Purpose |
+|---|---|
+| `@nestjs/common` | NestJS decorators, exceptions, guards, pipes, and core abstractions |
+| `@nestjs/core` | NestJS application runtime and dependency injection |
+| `@nestjs/platform-express` | Express HTTP adapter |
+| `@nestjs/config` | Environment configuration |
+| `@nestjs/jwt` | JWT creation and verification |
+| `@nestjs/typeorm` | TypeORM integration for NestJS |
+| `typeorm` | ORM, entities, repositories, and query builder |
+| `better-sqlite3` | SQLite database driver |
+| `argon2` | Password hashing and verification |
+| `class-transformer` | DTO transformation and response serialization |
+| `class-validator` | Request DTO validation |
+| `@nestjs/swagger` | OpenAPI generation and Swagger UI |
+| `@nestjs/mapped-types` | DTO composition using helpers such as `PickType` and `PartialType` |
+| `reflect-metadata` | Decorator metadata required by NestJS and TypeORM |
+| `rxjs` | Reactive primitives used by the NestJS ecosystem |
 
-## Run tests
+### Development dependencies
 
-```bash
-# unit tests
-$ npm run test
+| Dependency | Purpose |
+|---|---|
+| `@nestjs/cli` | Build and run NestJS applications |
+| `@nestjs/schematics` | NestJS code-generation schematics |
+| `@nestjs/testing` | NestJS testing utilities |
+| `vitest` | Unit and integration test runner |
+| `@vitest/coverage-v8` | Test coverage reporting |
+| `supertest` | HTTP endpoint testing |
+| `typescript` | TypeScript compiler |
+| `vite` | Tooling used by Vitest |
+| `oxlint` and `oxlint-tsgolint` | Linting and type-aware linting |
+| `prettier` | Code formatting |
+| `@types/express`, `@types/node`, `@types/supertest` | TypeScript type definitions |
+| `source-map-support` | Source-map support for debugging |
+| `@nestjs/mau` | NestJS package included in the project's development dependencies |
 
-# e2e tests
-$ npm run test:e2e
+The exact version ranges are maintained in `package.json` and the resolved dependency tree is recorded in `package-lock.json`.
 
-# test coverage
-$ npm run test:cov
-```
+## Prerequisites
 
-## Deployment
+- Node.js **24 or later** is recommended. The project targets ES2023 and uses `process.loadEnvFile()` in its TypeORM data-source configuration.
+- npm.
+- Git (optional, for cloning the repository).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
+Check your installed versions:
 
 ```bash
-$ npm install @nestjs/observe
+node --version
+npm --version
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+## Installation and setup
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+### 1. Clone the repository
 
-## Resources
+```bash
+git clone <repository-url>
+cd recap-project3-retro-bid
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+If you already have the project source, open a terminal in the project root.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### 2. Install dependencies
 
-## Support
+```bash
+npm ci
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Use `npm install` if you intentionally want to update the lockfile or if it is not available.
 
-## Stay in touch
+### 3. Configure environment variables
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Create a local `.env` file from the example:
+
+```bash
+cp .env.example .env
+```
+
+Use the following values as a starting point:
+
+```dotenv
+DATABASE_PATH=./data/database.sqlite
+JWT_SECRET=replace-this-with-a-long-random-secret
+NODE_ENV=development
+```
+
+Generate a strong JWT secret rather than using the placeholder. For example, on macOS or Linux:
+
+```bash
+openssl rand -base64 32
+```
+
+Keep `.env` private. It should not be committed to version control.
+
+### 4. Prepare the SQLite directory
+
+The default database path is `./data/database.sqlite`.
+
+```bash
+mkdir -p data
+```
+
+The SQLite database file is created when the application connects, provided the parent directory exists.
+
+### 5. Start the development server
+
+```bash
+npm run start:dev
+```
+
+The API listens on port `3000` by default. Set `PORT` in the environment to use another port.
+
+## Running the application
+
+| Command | Description |
+|---|---|
+| `npm run start:dev` | Start NestJS in watch mode |
+| `npm run start` | Start the application normally |
+| `npm run build` | Compile the application into `dist/` |
+| `npm run start:prod` | Run the compiled application |
+| `npm run check` | Run the TypeScript compiler without emitting files |
+| `npm run lint` | Run Oxlint |
+| `npm run format` | Format TypeScript files under `src/` and `test/` |
+
+For a production-style local run:
+
+```bash
+npm run build
+npm run start:prod
+```
+
+## API documentation
+
+When `NODE_ENV` is not `production`, Swagger UI is available at:
+
+```text
+http://localhost:3000/api
+```
+
+The API uses bearer-token authentication. Register or log in to obtain an access token, then use the **Authorize** control in Swagger UI to provide:
+
+```text
+Bearer <accessToken>
+```
+
+## API design
+
+All endpoints are relative to the API base URL, for example `http://localhost:3000`.
+
+### Authentication
+
+| Method | Endpoint | Authentication | Description | Success |
+|---|---|---|---|---|
+| `POST` | `/auth/register` | Public | Register a user | `201 Created` |
+| `POST` | `/auth/login` | Public | Authenticate and return an access token | `200 OK` |
+| `GET` | `/auth/me` | Required | Return the authenticated user's profile | `200 OK` |
+
+Registration accepts a username and password. Passwords are hashed with Argon2 before being stored. Login returns an `accessToken`.
+
+### Auctions
+
+| Method | Endpoint | Authentication | Description | Success |
+|---|---|---|---|---|
+| `GET` | `/auctions` | Public | Browse auctions with filters and pagination | `200 OK` |
+| `GET` | `/auctions/my-bids` | Required | List auctions the current user has bid on | `200 OK` |
+| `GET` | `/auctions/:id` | Public | Get auction details, bid count, highest bid, and winner information when available | `200 OK` |
+| `POST` | `/auctions` | Required | Create an auction for the authenticated seller | `201 Created` |
+| `PATCH` | `/auctions/:id` | Required | Update an auction, subject to ownership and auction-state rules | `200 OK` |
+| `DELETE` | `/auctions/:id` | Required | Delete an auction, subject to role and auction-state rules | `200 OK` |
+| `GET` | `/auctions/:id/bids` | Public | List bids for an auction | `200 OK` |
+| `POST` | `/auctions/:id/bids` | Required | Place a bid on an auction | `201 Created` |
+
+#### Auction listing query parameters
+
+`GET /auctions` supports:
+
+| Parameter | Type | Description |
+|---|---|---|
+| `status` | `open` or `closed` | Filter by whether the auction end date is in the future or has passed |
+| `maxPriceInCents` | number | Maximum current price |
+| `page` | integer | Page number; defaults to `1` |
+| `limit` | integer | Page size; defaults to `10`, maximum `100` |
+
+The listing response uses a paginated structure:
+
+```json
+{
+  "data": [],
+  "meta": {
+    "total": 0,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 0
+  }
+}
+```
+
+Auctions are ordered by their end date, with the auction ID as a secondary sort key to make ordering deterministic when end dates are equal.
+
+#### Auction rules
+
+- An auction is open while its `endsAt` date is in the future; otherwise it is closed.
+- Only the seller can update their auction.
+- An auction cannot be updated after it ends or after bids have been placed.
+- A regular user can delete only their own eligible auction.
+- An admin can delete another user's auction, including an auction with bids.
+- A seller cannot bid on their own auction.
+- A bid must meet the starting price and be greater than the current highest bid.
+- The current user's auction participation status is represented as `leading`, `outbid`, `won`, or `lost`.
+
+### Watchlist
+
+| Method | Endpoint | Authentication | Description | Success |
+|---|---|---|---|---|
+| `POST` | `/watchlist` | Required | Add an auction to the current user's watchlist | `201 Created` |
+| `GET` | `/watchlist` | Required | List the current user's watched auctions | `200 OK` |
+| `DELETE` | `/watchlist/:id` | Required | Remove an auction from the current user's watchlist | `200 OK` |
+
+The `POST /watchlist` request body contains an auction ID:
+
+```json
+{
+  "auctionId": "auction-uuid"
+}
+```
+
+Watchlist items expose selected auction details: `id`, `title`, `currentPriceInCents`, and `status`.
+
+### Common HTTP errors
+
+| Status | Meaning |
+|---|---|
+| `400 Bad Request` | Invalid request data or invalid UUID |
+| `401 Unauthorized` | Missing or invalid access token |
+| `403 Forbidden` | Authenticated user is not allowed to perform the action |
+| `404 Not Found` | Requested user, auction, or watchlist entry was not found |
+| `409 Conflict` | Business rule conflict, such as a duplicate username or invalid bid |
+
+## Architecture
+
+The project follows a **modular NestJS architecture**. Features are separated into modules, with controllers handling HTTP concerns, services implementing application logic, DTOs defining request/response shapes, and TypeORM entities representing persisted domain data.
+
+```mermaid
+flowchart TD
+    Client[HTTP Client / Swagger UI]
+    Guards[Global JWT Auth Guard and Roles Guard]
+    Controllers[Feature Controllers]
+    Services[Feature Services]
+    Repositories[TypeORM Repositories]
+    DB[(SQLite via better-sqlite3)]
+
+    Client --> Guards
+    Guards --> Controllers
+    Controllers --> Services
+    Services --> Repositories
+    Repositories --> DB
+
+    subgraph Features
+      Auth[Auth Module]
+      Users[Users Module]
+      Auctions[Auctions Module]
+      Bids[Bids Module]
+      Watchlist[Watchlist Module]
+    end
+
+    Controllers --- Auth
+    Controllers --- Auctions
+    Controllers --- Watchlist
+    Services --- Users
+    Services --- Bids
+```
+
+### Module responsibilities
+
+| Module | Responsibility |
+|---|---|
+| `AuthModule` | Registration, login, JWT generation, and global authentication/role guards |
+| `UsersModule` | User persistence, lookup, and role management |
+| `AuctionsModule` | Auction creation, listing, filtering, updates, deletion, bidding orchestration, and user auction summaries |
+| `BidsModule` | Bid persistence, bid history, highest-bid queries, and bid counts |
+| `WatchlistModule` | Add, list, and remove auctions in a user's watchlist |
+
+### Request lifecycle
+
+1. A client sends an HTTP request.
+2. The global `AuthGuard` checks the bearer token unless the endpoint is marked public.
+3. The global `RolesGuard` checks role metadata when an endpoint declares required roles.
+4. NestJS routes the request to the relevant controller.
+5. DTO validation and transformation validate incoming request data.
+6. The controller delegates business operations to a service.
+7. Services use injected TypeORM repositories or other feature services.
+8. Entities are transformed into response DTOs using the shared `toDto()` helper and `class-transformer`.
+
+### Shared infrastructure
+
+- `src/decorators/` contains `@CurrentUser()`, `@Public()`, and role metadata decorators.
+- `src/common/dto/` contains pagination and auction query DTOs.
+- `src/common/utils/transform.util.ts` centralizes response DTO conversion.
+- `src/openapi.ts` configures the OpenAPI document.
+- `src/data-source.ts` configures the TypeORM CLI data source for migrations.
+
+## Domain model
+
+The main persisted entities are `User`, `Auction`, and `Bid`. The watchlist is currently represented by a many-to-many relationship between `User` and `Auction`.
+
+```mermaid
+erDiagram
+    USER ||--o{ AUCTION : sells
+    USER ||--o{ BID : places
+    AUCTION ||--o{ BID : receives
+    USER }o--o{ AUCTION : watches
+
+    USER {
+      uuid id PK
+      string username UK
+      string passwordHash
+      string role
+    }
+
+    AUCTION {
+      uuid id PK
+      string title
+      string description
+      int startingPriceInCents
+      int currentPriceInCents
+      datetime endsAt
+      datetime createdAt
+      datetime updatedAt
+      uuid sellerId FK
+    }
+
+    BID {
+      uuid id PK
+      int amountInCents
+      datetime createdAt
+      uuid bidderId FK
+      uuid auctionId FK
+    }
+```
+
+### Entity relationships
+
+- A user can sell many auctions; each auction has one seller.
+- A user can place many bids; each bid has one bidder.
+- An auction can receive many bids; each bid belongs to one auction.
+- A user can watch many auctions, and an auction can be watched by many users.
+- Deleting a user or auction cascades to related records where configured by the entity relationships.
+
+### Money representation
+
+Prices and bids are stored as integer cents (`startingPriceInCents`, `currentPriceInCents`, and `amountInCents`) to avoid floating-point rounding problems with currency values.
+
+## Design concept
+
+**Retro Bid** is designed around a straightforward auction lifecycle:
+
+1. **Discover** — visitors browse active and closed auctions, filter by status or maximum current price, and navigate results using pagination.
+2. **List** — an authenticated user creates an auction with a title, description, starting price, and end date.
+3. **Bid** — authenticated users place bids while an auction is open. The seller cannot bid on their own auction.
+4. **Track** — users can see auctions they have participated in and whether they are currently leading or have been outbid.
+5. **Watch** — users save auctions to a personal watchlist and can revisit their current price and status.
+6. **Close** — once the end date passes, the auction is closed and the highest bidder is identified as the winner when a bid exists.
+
+The design separates marketplace concerns (auctions), bidding activity (bids), identity and access (users/authentication), and personal tracking (watchlist). This keeps each feature focused and provides room for future additions such as notifications, payment processing, image uploads, and a frontend client.
+
+## Testing
+
+The project uses Vitest for unit and integration tests, and Supertest for HTTP-level tests.
+
+Run the test suites:
+
+```bash
+# Unit and service integration tests
+npm test
+
+# Watch mode
+npm run test:watch
+
+# Coverage report
+npm run test:cov
+
+# End-to-end HTTP tests
+npm run test:e2e
+```
+
+The end-to-end Vitest configuration uses an in-memory SQLite database (`DATABASE_PATH=:memory:`) and a test JWT secret. The tests cover authentication, auction operations, bidding, watchlists, and OpenAPI behavior.
+
+## Database migrations
+
+The application module currently configures TypeORM with `synchronize: true`, which is convenient for local development. The TypeORM CLI data source is configured separately in `src/data-source.ts` and loads migration files from `dist/migrations/*.js`.
+
+The package scripts include:
+
+```bash
+# Generate a migration (builds the project first)
+npm run migration:generate -- src/migrations/DescribeYourChange
+
+# Run migrations
+npm run migration:run
+
+# Revert the latest migration
+npm run migration:revert
+```
+
+For a production deployment, prefer version-controlled migrations and disable schema synchronization. Do not rely on `synchronize: true` to manage a production database.
+
+## Known implementation considerations
+
+These are observations from the current source, not claims that the behaviors have already been fixed:
+
+1. **Watchlist duplicate handling:** the current service loads the user's watchlist, pushes the auction, and saves the user. The current implementation does not explicitly make repeated additions idempotent. If adding the same auction twice must keep one entry, add an existence check and/or enforce the uniqueness of the user-auction pair at the database level, with conflict-safe insertion.
+2. **Bid transaction boundary:** bid placement conditionally updates the auction's current price, then saves the auction and creates the bid. These persistence operations are not currently wrapped in one transaction. A transaction would ensure the price update and bid record succeed or fail together.
+3. **Initial current price:** `Auction.currentPriceInCents` currently defaults to `0`, and the watchlist integration test expects `0` for an auction without bids. Confirm that this is the intended product meaning; some auction designs initialize the current price to the starting price.
+4. **Maximum-price query validation:** `AuctionQueryDto.maxPriceInCents` has Swagger metadata but does not currently have class-validator decorators or a numeric transform. With the global validation pipe configured to whitelist properties, add validation decorators and `@Type(() => Number)` so the query parameter is reliably accepted and validated.
+5. **User response ID type:** the `User` entity uses a UUID string, while `UserResponseDto.id` is currently declared as a number. The DTO type should match the entity and actual API value (`string`).
+6. **Environment example:** review `.env.example` and keep only one `JWT_SECRET` entry containing a placeholder. Never place a real secret in an example file or commit a real `.env` file.
+7. **OpenAPI description:** the current OpenAPI description mentions chats and users; update it to describe the Retro Bid auction API.
+8. **Direct TypeORM dependency:** the source imports `typeorm` directly, but `package.json` does not declare `typeorm` as a direct dependency. Add it explicitly and keep its version compatible with `@nestjs/typeorm`; do not rely on it being present only through a peer or transitive dependency.
+
+These points are useful follow-up improvements, but they do not prevent the README from describing the current project structure and intended API.
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The package is currently marked as `UNLICENSED` in `package.json`.
