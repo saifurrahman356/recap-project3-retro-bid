@@ -10,5 +10,6 @@ import { BidsModule } from '../bids/bids.module.js';
   imports: [TypeOrmModule.forFeature([Auction]), UsersModule, BidsModule],
   providers: [AuctionsService],
   controllers: [AuctionsController],
+  exports: [AuctionsService],
 })
 export class AuctionsModule {}
