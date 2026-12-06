@@ -4,6 +4,8 @@ import {
   Column,
   OneToMany,
   type Relation,
+  ManyToMany,
+  JoinTable,
 } from 'typeorm';
 import { Auction } from '../../auctions/entities/auction.entity.js';
 import { Bid } from '../../bids/entities/bid.entity.js';
@@ -29,4 +31,8 @@ export class User {
 
   @OneToMany(() => Bid, (bid) => bid.bidder)
   bids: Relation<Bid[]>;
+
+  @ManyToMany(() => Auction)
+  @JoinTable()
+  watchlist: Relation<Auction[]>;
 }

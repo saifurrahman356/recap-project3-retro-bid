@@ -58,6 +58,8 @@ export class AuctionsService {
 
     const auctions = await query.getMany();
 
+    console.log('auctions', auctions);
+
     return auctions.map((auction) => toDto(AuctionListResponseDto, auction));
   }
 
@@ -121,6 +123,7 @@ export class AuctionsService {
       );
     }
 
+    auction.currentPriceInCents = amountInCents;
     await this.auctionRepository.save(auction);
     return this.bidService.placeBid({ amountInCents, auction, bidder });
   }
