@@ -73,10 +73,18 @@ export class AuctionsService {
 
     const { entities, raw } = await query.getRawAndEntities();
 
-    const auctions = entities.map((auction, index) => ({
-      ...auction,
-      bidCount: Number(raw[index].bidCount),
-    }));
+    const auctions = await Promise.all(
+      entities.map(async (auction, index) => {
+        const highestBid = await this.bidService.findHighestBid(auction.id);
+
+        return {
+          ...auction,
+          bidCount: Number(raw[index].bidCount),
+          winnerBid: auction.endsAt < now ? highestBid : null,
+          now: now,
+        };
+      }),
+    );
 
     const total = await query.getCount();
 
