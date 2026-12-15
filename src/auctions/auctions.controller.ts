@@ -67,6 +67,8 @@ export class AuctionsController {
     return this.auctionsService.findById(id);
   }
 
+  
+
   @Post()
   @ApiOperation({ summary: 'Creates a new auction' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })

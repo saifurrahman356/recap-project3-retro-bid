@@ -32,6 +32,8 @@ const auctionQueryBuilder = {
   addOrderBy: vi.fn().mockReturnThis(),
   getMany: vi.fn(),
   getManyAndCount: vi.fn(),
+  getRawAndEntities: vi.fn(),
+  getCount: vi.fn(),
   getRawMany: vi.fn(),
   execute: vi.fn(),
 };
@@ -149,7 +151,11 @@ describe('AuctionsService', () => {
       const auctions = [
         { id: 'auction-id', title: 'Camera', seller: { username: 'ada' } },
       ];
-      auctionQueryBuilder.getManyAndCount.mockResolvedValue([auctions, 1]);
+      auctionQueryBuilder.getRawAndEntities.mockResolvedValue({
+        entities: auctions,
+        raw: [{ bidCount: '2' }],
+      });
+      auctionQueryBuilder.getCount.mockResolvedValue(1);
 
       const [result, total] = await service.findAll();
 
@@ -167,11 +173,16 @@ describe('AuctionsService', () => {
       );
       expect(result).toHaveLength(1);
       expect(result[0]).toBeInstanceOf(AuctionListResponseDto);
+      expect(result[0].bidCount).toBe(2);
       expect(total).toBe(1);
     });
 
     it('should filter open auctions by current price and order by nearest end date', async () => {
-      auctionQueryBuilder.getManyAndCount.mockResolvedValue([[], 0]);
+      auctionQueryBuilder.getRawAndEntities.mockResolvedValue({
+        entities: [],
+        raw: [],
+      });
+      auctionQueryBuilder.getCount.mockResolvedValue(0);
 
       await service.findAll('open', 5000);
 
@@ -192,7 +203,11 @@ describe('AuctionsService', () => {
     });
 
     it('should filter closed auctions including a zero price limit and order by most recently ended', async () => {
-      auctionQueryBuilder.getManyAndCount.mockResolvedValue([[], 0]);
+      auctionQueryBuilder.getRawAndEntities.mockResolvedValue({
+        entities: [],
+        raw: [],
+      });
+      auctionQueryBuilder.getCount.mockResolvedValue(0);
 
       await service.findAll('closed', 0);
 

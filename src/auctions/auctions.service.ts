@@ -39,6 +39,15 @@ export class AuctionsService {
       .createQueryBuilder('auction')
       .leftJoinAndSelect('auction.seller', 'seller');
 
+    query.addSelect(
+      (subQuery) =>
+        subQuery
+          .select('COUNT(bid.id)')
+          .from(Bid, 'bid')
+          .where('bid.auctionId = auction.id'),
+      'bidCount',
+    );
+
     if (maxPriceInCents !== undefined) {
       query.andWhere('auction.currentPriceInCents <= :maxPriceInCents', {
         maxPriceInCents,
@@ -62,7 +71,14 @@ export class AuctionsService {
       query.skip((page - 1) * limit).take(limit);
     }
 
-    const [auctions, total] = await query.getManyAndCount();
+    const { entities, raw } = await query.getRawAndEntities();
+
+    const auctions = entities.map((auction, index) => ({
+      ...auction,
+      bidCount: Number(raw[index].bidCount),
+    }));
+
+    const total = await query.getCount();
 
     return [
       auctions.map((auction) => toDto(AuctionResponseDto, auction)),
@@ -209,7 +225,7 @@ export class AuctionsService {
         }),
       );
     }
-    console.log({ auctionDtos });
+
     return auctionDtos;
   }
 
