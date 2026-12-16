@@ -262,7 +262,7 @@ export class AuctionsService {
 
     if (amountInCents <= highestBid) {
       throw new ConflictException(
-        `Bid amount must be greater than the current highest bid ${highestBid}.`,
+        `Bid amount must be greater than the current highest bid ${highestBid / 100}.`,
       );
     }
   }

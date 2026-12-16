@@ -759,7 +759,7 @@ describe('AuctionsService', () => {
           service.placeBid('auction-id', user, amountInCents),
         ).rejects.toThrow(
           new ConflictException(
-            'Bid amount must be greater than the current highest bid 6000.',
+            'Bid amount must be greater than the current highest bid 60.',
           ),
         );
 
