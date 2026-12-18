@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users.module.js';
 import { AuctionsModule } from '../auctions/auctions.module.js';
+import { Role } from './entities/user.entity.js';
 
 describe('UsersService Integration', () => {
   let moduleRef: TestingModule;
@@ -14,11 +15,13 @@ describe('UsersService Integration', () => {
     moduleRef = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
-          type: 'better-sqlite3',
-          database: ':memory:',
+          type: 'postgres',
+          url: process.env.DATABASE_URL,
+          dropSchema: true,
           autoLoadEntities: true,
           synchronize: true,
         }),
+
         UsersModule,
         AuctionsModule,
       ],
@@ -53,7 +56,7 @@ describe('UsersService Integration', () => {
     const createdUser = await usersService.create(username, 'password');
     const updatedUser = await usersService.setRole(
       createdUser.username,
-      'moderator',
+      'moderator' as Role,
     );
     expect(updatedUser).toBeDefined();
     expect(updatedUser?.role).toBe('moderator');

@@ -8,6 +8,12 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    fileParallelism: false,
+    env: {
+      DATABASE_URL: 'postgres://postgres:postgres@localhost:5433/retrobid_test',
+      JWT_SECRET: process.env.JWT_SECRET,
+      TZ: 'Europe/Berlin',
+    },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

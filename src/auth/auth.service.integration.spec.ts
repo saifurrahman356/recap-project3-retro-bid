@@ -25,11 +25,13 @@ describe('AuthService Integration', () => {
       imports: [
         ConfigModule.forRoot({ isGlobal: true }),
         TypeOrmModule.forRoot({
-          type: 'better-sqlite3',
-          database: ':memory:',
+          type: 'postgres',
+          url: process.env.DATABASE_URL,
+          dropSchema: true,
           autoLoadEntities: true,
           synchronize: true,
         }),
+
         AuthModule,
         UsersModule,
         AuctionsModule,

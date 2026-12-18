@@ -19,11 +19,13 @@ describe('BidsService integration', () => {
     moduleRef = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
-          type: 'better-sqlite3',
-          database: ':memory:',
-          entities: [User, Auction, Bid],
+          type: 'postgres',
+          url: process.env.DATABASE_URL,
+          dropSchema: true,
+          autoLoadEntities: true,
           synchronize: true,
         }),
+
         TypeOrmModule.forFeature([User, Auction, Bid]),
         BidsModule,
       ],
