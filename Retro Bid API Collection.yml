@@ -1,0 +1,348 @@
+opencollection: 1.0.0
+info:
+  name: Retro Bid API Collection
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ''
+      port: ''
+      auth:
+        username: ''
+        password: ''
+      bypassProxy: ''
+  environments:
+    - name: Dev
+      variables:
+        - name: token
+          value: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMmY1NzJkOC02Y2I0LTRhYzktYTAwOS0yYWVhNzgyMGFlYWQiLCJ1c2VybmFtZSI6ImFkbWludXNlciIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzk3NTkxOTQ5fQ.iZ5FJ1wZyLMzi0scYl76SU4YS4gjupVfFQRD4Tt9zwQ
+items:
+  - info:
+      name: Auction by ID
+      type: http
+      seq: 7
+    http:
+      method: GET
+      url: http://localhost:4000/auctions/5c672741-87c9-4d65-bb10-7f56f77f1fc7
+      body:
+        type: json
+        data: |-
+          {
+              
+              "title": "Is SQLite enough for a side project?",
+              "author": "neonbyte",
+              "body": "I expect maybe a hundred users. Do I really need a database server?"
+            }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Auctions
+      type: http
+      seq: 5
+    http:
+      method: GET
+      url: http://localhost:4000/auctions?limit=10
+      params:
+        - name: limit
+          value: '10'
+          type: query
+      body:
+        type: json
+        data: |-
+          {
+              
+              "title": "Is SQLite enough for a side project?",
+              "author": "neonbyte",
+              "body": "I expect maybe a hundred users. Do I really need a database server?"
+            }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Auctions
+      type: http
+      seq: 4
+    http:
+      method: POST
+      url: http://localhost:4000/auctions/
+      headers:
+        - name: authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: |-
+          {
+              
+              "title": "Seller Auction",
+              "description": "This is a awesome product.",
+          "startingPriceInCents": 100,
+            "endsAt":"2026-12-19"
+            }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Delete Auction
+      type: http
+      seq: 10
+    http:
+      method: DELETE
+      url: http://localhost:3000/auctions/60d7858a-9b5a-44a8-847d-f65c6f079403
+      headers:
+        - name: Authorization
+          value: '{{token}}'
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Get All Bids for Auction
+      type: http
+      seq: 8
+    http:
+      method: GET
+      url: http://localhost:4000/auctions/5c672741-87c9-4d65-bb10-7f56f77f1fc7/bids
+      headers:
+        - name: authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: ''
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Login
+      type: http
+      seq: 2
+    http:
+      method: POST
+      url: http://localhost:4000/auth/login
+      body:
+        type: json
+        data: '{ "username": "adminuser", "password": "what a amazing app" }'
+      auth: inherit
+    runtime:
+      scripts:
+        - type: after-response
+          code: |-
+            const response = res.getBody();
+
+            bru.setEnvVar("token", "Bearer " + response.accessToken);
+
+            test("JWT token received", () => {
+              expect(response.accessToken).to.be.a("string").and.not.empty;
+            });
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: My Bids
+      type: http
+      seq: 11
+    http:
+      method: GET
+      url: http://localhost:4000/auctions/my-bids
+      headers:
+        - name: Authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: |-
+          {
+              
+              "title": "Is SQLite enough for a side project?",
+              "author": "neonbyte",
+              "body": "I expect maybe a hundred users. Do I really need a database server?"
+            }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Place a bid
+      type: http
+      seq: 6
+    http:
+      method: POST
+      url: http://localhost:4000/auctions/ec341849-58a5-4e15-babd-b6027074828e/bids
+      headers:
+        - name: authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: |-
+          {
+
+            
+            "amountInCents":500000
+          }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Register
+      type: http
+      seq: 1
+    http:
+      method: POST
+      url: localhost:4000/auth/register
+      body:
+        type: json
+        data: |-
+          {
+            "username": "adminuser",
+            "password": "what a amazing app"
+          }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Remove from Watchlist
+      type: http
+      seq: 14
+    http:
+      method: DELETE
+      url: http://localhost:3000/watchlist/1bf6d189-05cb-4417-b1d7-9da376c84509
+      headers:
+        - name: authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: ''
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Update Auction by ID
+      type: http
+      seq: 9
+    http:
+      method: PATCH
+      url: http://localhost:3000/auctions/1bf6d189-05cb-4417-b1d7-9da376c84509
+      headers:
+        - name: Authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: |-
+          {
+
+          }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Watchlist
+      type: http
+      seq: 12
+    http:
+      method: POST
+      url: http://localhost:3000/watchlist
+      headers:
+        - name: authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: |-
+          {
+          "auctionId": "1bf6d189-05cb-4417-b1d7-9da376c84509"
+          }
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: Watchlists
+      type: http
+      seq: 13
+    http:
+      method: GET
+      url: http://localhost:3000/watchlist
+      headers:
+        - name: authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: ''
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+  - info:
+      name: WhoAmI
+      type: http
+      seq: 3
+    http:
+      method: GET
+      url: http://localhost:4000/auth/me
+      headers:
+        - name: Authorization
+          value: '{{token}}'
+      body:
+        type: json
+        data: ''
+      auth: inherit
+    settings:
+      encodeUrl: true
+      timeout: 0
+      followRedirects: true
+      maxRedirects: 5
+      forwardAuthorizationHeader: false
+bundled: true
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
+    exportedAt: '2026-12-18T20:48:56.014Z'
+    exportedUsing: Bruno
