@@ -28,13 +28,13 @@ export class Auction {
   @Column()
   currentPriceInCents: number = 0;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 
-  @Column()
+  @Column({ type: 'timestamptz' })
   endsAt: Date;
 
   @ManyToOne(() => User, (user) => user.auctions, { onDelete: 'CASCADE' })
