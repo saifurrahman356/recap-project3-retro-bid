@@ -33,7 +33,7 @@ export class WatchlistController {
 
   @Delete(':id')
   @ApiOperation({
-    summary: "Removes an auction from the current user's watchlist",
+    summary: "Removes an auction from the current user's watchlist.",
   })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiNotFoundResponse({ description: 'Auction not found' })
