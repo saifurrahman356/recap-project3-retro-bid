@@ -10,6 +10,7 @@ import { WatchlistResponseDto } from './dto/watchlist-response.dto.js';
 import { WatchlistModule } from './watchlist.module.js';
 import { WatchlistService } from './watchlist.service.js';
 import { NotFoundException } from '@nestjs/common';
+import { createTestDatabaseModule } from '../../test/utils/test-database.js';
 
 describe('WatchlistService integration', () => {
   let moduleRef: TestingModule;
@@ -21,13 +22,7 @@ describe('WatchlistService integration', () => {
   beforeEach(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          url: process.env.DATABASE_URL,
-          dropSchema: true,
-          autoLoadEntities: true,
-          synchronize: true,
-        }),
+        createTestDatabaseModule(),
 
         TypeOrmModule.forFeature([User, Auction, Bid]),
         WatchlistModule,

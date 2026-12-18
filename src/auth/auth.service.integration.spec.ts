@@ -1,5 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { createTestDatabaseModule } from '../../test/utils/test-database.js';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
@@ -24,13 +25,7 @@ describe('AuthService Integration', () => {
     module = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true }),
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          url: process.env.DATABASE_URL,
-          dropSchema: true,
-          autoLoadEntities: true,
-          synchronize: true,
-        }),
+        createTestDatabaseModule(),
 
         AuthModule,
         UsersModule,

@@ -7,6 +7,7 @@ import { BidResponseDto } from './dto/bid-response.dto.js';
 import { Bid } from './entities/bid.entity.js';
 import { BidsModule } from './bids.module.js';
 import { BidsService } from './bids.service.js';
+import { createTestDatabaseModule } from '../../test/utils/test-database.js';
 
 describe('BidsService integration', () => {
   let moduleRef: TestingModule;
@@ -18,13 +19,7 @@ describe('BidsService integration', () => {
   beforeEach(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          url: process.env.DATABASE_URL,
-          dropSchema: true,
-          autoLoadEntities: true,
-          synchronize: true,
-        }),
+        createTestDatabaseModule(),
 
         TypeOrmModule.forFeature([User, Auction, Bid]),
         BidsModule,

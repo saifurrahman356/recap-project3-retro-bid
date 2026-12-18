@@ -19,6 +19,7 @@ import { AuthUser } from '../auth/auth.types.js';
 import { AuctionListResponseDto } from './dto/auction-list-response.dto.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 import { AuthUserAuctionResponseDto } from './dto/auth-user-auction-response.dto.js';
+import { createTestDatabaseModule } from '../../test/utils/test-database.js';
 
 describe('AuctionsService integration', () => {
   let moduleRef: TestingModule;
@@ -29,17 +30,7 @@ describe('AuctionsService integration', () => {
 
   beforeEach(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          url: process.env.DATABASE_URL,
-          dropSchema: true,
-          autoLoadEntities: true,
-          synchronize: true,
-        }),
-
-        AuctionsModule,
-      ],
+      imports: [createTestDatabaseModule(), AuctionsModule],
     }).compile();
 
     auctionsService = moduleRef.get<AuctionsService>(AuctionsService);

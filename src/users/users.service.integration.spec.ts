@@ -1,4 +1,5 @@
 import { TestingModule } from '@nestjs/testing';
+import { createTestDatabaseModule } from '../../test/utils/test-database.js';
 import { UsersService } from './users.service.js';
 import { ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -13,18 +14,7 @@ describe('UsersService Integration', () => {
 
   beforeEach(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          url: process.env.DATABASE_URL,
-          dropSchema: true,
-          autoLoadEntities: true,
-          synchronize: true,
-        }),
-
-        UsersModule,
-        AuctionsModule,
-      ],
+      imports: [createTestDatabaseModule(), UsersModule, AuctionsModule],
     }).compile();
 
     usersService = moduleRef.get<UsersService>(UsersService);
