@@ -4,7 +4,8 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 
 import { AppModule } from '../src/app.module.js';
-import { signUp } from './sign-up.js';
+import { signUp } from './utils/sign-up.js';
+import { clearDatabase } from './utils/test-database.js';
 
 describe('WatchlistController (e2e)', () => {
   let app: INestApplication<App>;
@@ -18,6 +19,7 @@ describe('WatchlistController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    await clearDatabase(app);
 
     sellerToken = await signUp(app, 'seller');
     userToken = await signUp(app, 'watcher');

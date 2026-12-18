@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { createOpenApiDocument } from '../src/openapi.js';
+import { clearDatabase } from './utils/test-database.js';
 
 const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
@@ -15,6 +16,7 @@ describe('OpenAPI document (e2e)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
+    await clearDatabase(app);
   });
 
   afterEach(async () => {

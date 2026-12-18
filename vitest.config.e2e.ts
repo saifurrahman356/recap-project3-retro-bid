@@ -6,6 +6,11 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    env: { DATABASE_PATH: ':memory:', JWT_SECRET: 'test-secret' },
+    fileParallelism: false,
+    env: {
+      DATABASE_URL: 'postgres://postgres:postgres@localhost:5433/retrobid_test',
+      JWT_SECRET: 'a-test-secret-that-is-long-enough-for-hs256',
+      TZ: 'Europe/Berlin',
+    },
   },
 });

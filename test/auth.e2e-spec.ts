@@ -4,7 +4,8 @@ import { INestApplication } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
 import request from 'supertest';
-import { signUp } from './sign-up.js';
+import { signUp } from './utils/sign-up.js';
+import { clearDatabase } from './utils/test-database.js';
 
 describe('AuthController (e2e)', () => {
   let app: INestApplication<App>;
@@ -22,6 +23,7 @@ describe('AuthController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    await clearDatabase(app);
 
     token = await signUp(app);
   });

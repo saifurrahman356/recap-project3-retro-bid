@@ -11,7 +11,7 @@ export default defineConfig({
     fileParallelism: false,
     env: {
       DATABASE_URL: 'postgres://postgres:postgres@localhost:5433/retrobid_test',
-      JWT_SECRET: process.env.JWT_SECRET,
+      JWT_SECRET: 'test-jwt-secret',
       TZ: 'Europe/Berlin',
     },
     coverage: {

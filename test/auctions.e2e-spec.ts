@@ -3,7 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { signUp } from './sign-up.js';
+import { signUp } from './utils/sign-up.js';
+import { clearDatabase } from './utils/test-database.js';
 
 describe('AuctionsController (e2e)', () => {
   let app: INestApplication<App>;
@@ -21,6 +22,7 @@ describe('AuctionsController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    await clearDatabase(app);
 
     token = await signUp(app);
     bidderToken = await signUp(app, 'bidder');
@@ -110,9 +112,12 @@ describe('AuctionsController (e2e)', () => {
         .expect(200);
 
       expect(response.body.data).toHaveLength(2);
-      expect(response.body.data.map((auction: { startingPriceInCents: number }) =>
-        auction.startingPriceInCents,
-      )).toEqual(expect.arrayContaining([3000, 4000]));
+      expect(
+        response.body.data.map(
+          (auction: { startingPriceInCents: number }) =>
+            auction.startingPriceInCents,
+        ),
+      ).toEqual(expect.arrayContaining([3000, 4000]));
       expect(response.body.meta).toMatchObject({
         total: 2,
         page: 1,
@@ -142,9 +147,7 @@ describe('AuctionsController (e2e)', () => {
       ['page=1&limit=101', 'limit'],
       ['page=invalid&limit=10', 'page'],
     ])('rejects invalid pagination query %s', async (query) => {
-      await request(app.getHttpServer())
-        .get(`/auctions?${query}`)
-        .expect(400);
+      await request(app.getHttpServer()).get(`/auctions?${query}`).expect(400);
     });
   });
 
