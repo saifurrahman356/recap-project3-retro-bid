@@ -16,8 +16,8 @@ import { WatchlistModule } from './watchlist/watchlist.module.js';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        type: 'better-sqlite3',
-        database: configService.getOrThrow('DATABASE_PATH'),
+        type: 'postgres',
+        url: configService.getOrThrow<string>('DATABASE_URL'),
         autoLoadEntities: true,
         synchronize: true,
         logging: false,
