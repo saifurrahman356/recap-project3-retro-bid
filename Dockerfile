@@ -1,9 +1,16 @@
-FROM node:26-slim
+FROM node:26-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
-COPY . . 
+COPY . .
 RUN npm run build
+
+FROM node:26-slim
+WORKDIR /app
 ENV NODE_ENV=production
-EXPOSE 4000
-CMD ["node","dist/main"]
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+USER node
+EXPOSE 3000
+CMD ["node", "dist/main"]
