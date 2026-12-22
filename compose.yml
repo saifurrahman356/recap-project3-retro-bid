@@ -27,5 +27,33 @@ services:
     tmpfs:
       - /var/lib/postgresql
 
+  db-prod:
+    profiles: ['prod']
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: retrobid
+    ports:
+      - '127.0.0.1:5434:5432'
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'retrobid']
+      interval: 2s
+      retries: 15
+
+    tmpfs:
+      - /var/lib/postgresql
+
+  app:
+    profiles: ['prod']
+    build: .
+    init: true
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db-prod:5432/retrobid
+    ports:
+      - '4000:4000'
+    depends_on:
+      db-prod:
+        condition: service_healthy
 volumes:
   db-data:
