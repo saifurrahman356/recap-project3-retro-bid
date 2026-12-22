@@ -15,13 +15,18 @@ import { WatchlistModule } from './watchlist/watchlist.module.js';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        url: configService.getOrThrow<string>('DATABASE_URL'),
-        autoLoadEntities: true,
-        synchronize: true,
-        logging: false,
-      }),
+      useFactory: (configService: ConfigService) => {
+        const production = configService.get('NODE_ENV') === 'production';
+        return {
+          type: 'postgres',
+          url: configService.getOrThrow<string>('DATABASE_URL'),
+          autoLoadEntities: true,
+          synchronize: !production,
+          migrations: ['dist/migrations/*.js'],
+          logging: false,
+          migrationsRun: production,
+        };
+      },
     }),
     AuthModule,
     UsersModule,

@@ -4,15 +4,15 @@ import { Auction } from './auctions/entities/auction.entity.js';
 import { Bid } from './bids/entities/bid.entity.js';
 
 process.loadEnvFile();
-const databasePath = process.env.DATABASE_PATH;
 
-if (!databasePath) {
-  throw new Error('DATABASE_PATH is not defined in the environment variables.');
+const url = process.env.MIGRATIONS_DATABASE_URL;
+if (!url) {
+  throw new Error('MIGRATIONS_DATABASE_URL is missing in .env');
 }
 
 export const AppDataSource = new DataSource({
-  type: 'better-sqlite3',
-  database: databasePath,
+  type: 'postgres',
+  url,
   entities: [User, Auction, Bid],
   migrations: ['dist/migrations/*.js'],
 });
