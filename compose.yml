@@ -55,5 +55,19 @@ services:
     depends_on:
       db-prod:
         condition: service_healthy
+
+  pgadmin:
+    profiles: [tools]
+    image: dpage/pgadmin4:9
+    environment:
+      PGADMIN_DEFAULT_EMAIL: dev@example.com
+      PGADMIN_DEFAULT_PASSWORD: dev
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - '127.0.0.1:5050:80'
+    volumes:
+      - ./pgadmin-servers.json:/pgadmin4/servers.json:ro
+
 volumes:
   db-data:
