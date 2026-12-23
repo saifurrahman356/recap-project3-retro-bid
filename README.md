@@ -2,7 +2,7 @@
 
 Retro Bid is a REST API for a retro-style online auction marketplace. Users can register and log in, create and manage auctions, place bids, track auctions they have bid on, and maintain a personal watchlist.
 
-The backend is built with **NestJS**, **TypeORM**, **SQLite (`better-sqlite3`)**, and **TypeScript**. It uses JWT bearer authentication and exposes an OpenAPI/Swagger interface during development.
+The backend is built with **NestJS**, **TypeORM**, **PostgreSQL**, and **TypeScript**. It uses JWT bearer authentication and exposes an OpenAPI/Swagger interface during development.
 
 > This repository contains the backend API. No frontend application is included.
 
@@ -13,6 +13,7 @@ The backend is built with **NestJS**, **TypeORM**, **SQLite (`better-sqlite3`)**
 - [Prerequisites](#prerequisites)
 - [Installation and setup](#installation-and-setup)
 - [Running the application](#running-the-application)
+- [Docker Compose](#docker-compose)
 - [API documentation](#api-documentation)
 - [API design](#api-design)
 - [Architecture](#architecture)
@@ -52,7 +53,7 @@ The backend is built with **NestJS**, **TypeORM**, **SQLite (`better-sqlite3`)**
 | `@nestjs/jwt` | JWT creation and verification |
 | `@nestjs/typeorm` | TypeORM integration for NestJS |
 | `typeorm` | ORM, entities, repositories, and query builder |
-| `better-sqlite3` | SQLite database driver |
+| `pg` | PostgreSQL database driver |
 | `argon2` | Password hashing and verification |
 | `class-transformer` | DTO transformation and response serialization |
 | `class-validator` | Request DTO validation |
@@ -85,6 +86,7 @@ The exact version ranges are maintained in `package.json` and the resolved depen
 
 - Node.js **24 or later** is recommended. The project targets ES2023 and uses `process.loadEnvFile()` in its TypeORM data-source configuration.
 - npm.
+- PostgreSQL 18, or Docker with Docker Compose.
 - Git (optional, for cloning the repository).
 
 Check your installed versions:
@@ -121,12 +123,14 @@ Create a local `.env` file from the example:
 cp .env.example .env
 ```
 
-Use the following values as a starting point:
+Use the following values as a starting point for a local PostgreSQL instance:
 
 ```dotenv
-DATABASE_PATH=./data/database.sqlite
 JWT_SECRET=replace-this-with-a-long-random-secret
 NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/retrobid
+MIGRATIONS_DATABASE_URL=postgres://postgres:postgres@localhost:5434/retrobid
 ```
 
 Generate a strong JWT secret rather than using the placeholder. For example, on macOS or Linux:
@@ -137,15 +141,15 @@ openssl rand -base64 32
 
 Keep `.env` private. It should not be committed to version control.
 
-### 4. Prepare the SQLite directory
+### 4. Start PostgreSQL
 
-The default database path is `./data/database.sqlite`.
+If PostgreSQL is already installed locally, create the `retrobid` database and ensure the server is running. Alternatively, start the development database with Docker Compose:
 
 ```bash
-mkdir -p data
+docker compose up -d db
 ```
 
-The SQLite database file is created when the application connects, provided the parent directory exists.
+The Compose database listens on `localhost:5432`. The application creates or updates the schema automatically when `NODE_ENV` is not `production`.
 
 ### 5. Start the development server
 
@@ -173,6 +177,91 @@ For a production-style local run:
 npm run build
 npm run start:prod
 ```
+
+## Docker Compose
+
+The repository's `compose.yml` defines PostgreSQL databases, the application image, a watch-mode development service, and an optional pgAdmin service. Compose profiles control the optional services.
+
+### Start only the development database
+
+```bash
+docker compose up -d db
+docker compose logs -f db
+docker compose stop db
+```
+
+### Run the application in watch mode
+
+This builds the development image, starts PostgreSQL, and runs the NestJS watcher on `http://localhost:4000`.
+
+```bash
+docker compose --profile watch up --build
+```
+
+The `watch` profile syncs changes under `src/` into the container. Stop it with `Ctrl+C`, or run:
+
+```bash
+docker compose --profile watch down
+```
+
+### Run the production container
+
+The production profile starts PostgreSQL on the internal Compose network, runs migrations, and exposes the API on `http://localhost:4000`.
+
+```bash
+docker compose --profile prod up --build
+```
+
+Run it in the background and inspect the application logs:
+
+```bash
+docker compose --profile prod up --build -d
+docker compose logs -f app
+```
+
+Stop the production stack while preserving the PostgreSQL volume:
+
+```bash
+docker compose --profile prod down
+```
+
+To remove the persisted development database volume as well, use `-v`:
+
+```bash
+docker compose down -v
+```
+
+### Start pgAdmin
+
+pgAdmin is available at `http://localhost:5050` with the development credentials configured in `compose.yml`:
+
+```bash
+docker compose --profile tools up -d
+```
+
+Stop the tools profile with:
+
+```bash
+docker compose --profile tools down
+```
+
+### Useful Compose commands
+
+```bash
+# Validate the rendered Compose configuration
+docker compose config
+
+# List services and their status
+docker compose ps
+
+# Follow logs for one service
+docker compose logs -f app-dev
+
+# Rebuild without using cached layers
+docker compose --profile watch build --no-cache
+```
+
+The default development database is persisted in the `db-data` volume. The test database uses port `5433` and temporary storage; it is intended for the E2E test suite.
 
 ## API documentation
 
@@ -292,7 +381,7 @@ flowchart TD
     Controllers[Feature Controllers]
     Services[Feature Services]
     Repositories[TypeORM Repositories]
-    DB[(SQLite via better-sqlite3)]
+    DB[(PostgreSQL via pg)]
 
     Client --> Guards
     Guards --> Controllers
@@ -428,11 +517,18 @@ npm run test:cov
 npm run test:e2e
 ```
 
-The end-to-end Vitest configuration uses an in-memory SQLite database (`DATABASE_PATH=:memory:`) and a test JWT secret. The tests cover authentication, auction operations, bidding, watchlists, and OpenAPI behavior.
+The end-to-end Vitest configuration uses the temporary PostgreSQL test database from Compose (`localhost:5433/retrobid_test`) and a test JWT secret. Start it before running E2E tests:
+
+```bash
+docker compose up -d db-test
+npm run test:e2e
+```
+
+The tests cover authentication, auction operations, bidding, watchlists, and OpenAPI behavior.
 
 ## Database migrations
 
-The application module currently configures TypeORM with `synchronize: true`, which is convenient for local development. The TypeORM CLI data source is configured separately in `src/data-source.ts` and loads migration files from `dist/migrations/*.js`.
+The application module configures TypeORM with `synchronize: true` outside production. In production, schema synchronization is disabled and migrations run automatically. The TypeORM CLI data source is configured separately in `src/data-source.ts` and loads migration files from `dist/migrations/*.js`.
 
 The package scripts include:
 
@@ -455,12 +551,10 @@ These are observations from the current source, not claims that the behaviors ha
 
 1. **Watchlist duplicate handling:** the current service loads the user's watchlist, pushes the auction, and saves the user. The current implementation does not explicitly make repeated additions idempotent. If adding the same auction twice must keep one entry, add an existence check and/or enforce the uniqueness of the user-auction pair at the database level, with conflict-safe insertion.
 2. **Bid transaction boundary:** bid placement conditionally updates the auction's current price, then saves the auction and creates the bid. These persistence operations are not currently wrapped in one transaction. A transaction would ensure the price update and bid record succeed or fail together.
-3. **Initial current price:** `Auction.currentPriceInCents` currently defaults to `0`, and the watchlist integration test expects `0` for an auction without bids. Confirm that this is the intended product meaning; some auction designs initialize the current price to the starting price.
-4. **Maximum-price query validation:** `AuctionQueryDto.maxPriceInCents` has Swagger metadata but does not currently have class-validator decorators or a numeric transform. With the global validation pipe configured to whitelist properties, add validation decorators and `@Type(() => Number)` so the query parameter is reliably accepted and validated.
-5. **User response ID type:** the `User` entity uses a UUID string, while `UserResponseDto.id` is currently declared as a number. The DTO type should match the entity and actual API value (`string`).
-6. **Environment example:** review `.env.example` and keep only one `JWT_SECRET` entry containing a placeholder. Never place a real secret in an example file or commit a real `.env` file.
-7. **OpenAPI description:** the current OpenAPI description mentions chats and users; update it to describe the Retro Bid auction API.
-8. **Direct TypeORM dependency:** the source imports `typeorm` directly, but `package.json` does not declare `typeorm` as a direct dependency. Add it explicitly and keep its version compatible with `@nestjs/typeorm`; do not rely on it being present only through a peer or transitive dependency.
+3. **Maximum-price query validation:** `AuctionQueryDto.maxPriceInCents` has Swagger metadata but does not currently have class-validator decorators or a numeric transform. With the global validation pipe configured to whitelist properties, add validation decorators and `@Type(() => Number)` so the query parameter is reliably accepted and validated.
+4. **User response ID type:** the `User` entity uses a UUID string, while `UserResponseDto.id` is currently declared as a number. The DTO type should match the entity and actual API value (`string`).
+5. **OpenAPI description:** the current OpenAPI description still mentions chats and users; update it to describe the Retro Bid auction API.
+6. **Direct TypeORM dependency:** the source imports `typeorm` directly, but `package.json` does not declare `typeorm` as a direct dependency. Add it explicitly and keep its version compatible with `@nestjs/typeorm`; do not rely on it being present only through a peer or transitive dependency.
 
 These points are useful follow-up improvements, but they do not prevent the README from describing the current project structure and intended API.
 
